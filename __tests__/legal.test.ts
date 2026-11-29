@@ -52,6 +52,13 @@ describe("legal documents", () => {
     expect(text).toContain("Uso Limitado");
   });
 
+  it("does not list a driver base price, which the app no longer collects", () => {
+    const collected = legal.privacy.sections.find((section) => section.id === "dados-coletados");
+    const drivers = collected?.items?.find((item) => item.startsWith("Motoristas:")) ?? "";
+    expect(drivers).not.toBe("");
+    expect(drivers.toLowerCase()).not.toContain("preço");
+  });
+
   it("explains how to delete the account, as Google Play requires", () => {
     expect(legal.privacy.sections.some((section) => section.id === "exclusao")).toBe(true);
   });
