@@ -2,7 +2,7 @@
  * Textos da Política de Privacidade e dos Termos de Uso.
  *
  * Os dados citados aqui refletem o que a API e o app realmente coletam. Ao
- * adicionar um dado pessoal novo no produto, atualize a política e a data
+ * adicionar ou remover um dado pessoal do produto, atualize a política e a data
  * `lastUpdated` no mesmo PR.
  */
 
@@ -34,7 +34,7 @@ const privacy: LegalDocument = {
   eyebrow: "Privacidade",
   title: "Política de Privacidade",
   lastUpdatedLabel: "Última atualização",
-  lastUpdated: "21 de novembro de 2026",
+  lastUpdated: "29 de novembro de 2026",
   intro:
     "Esta política explica quais dados pessoais o Vanep coleta, por que coleta, com quem compartilha e quais são os seus direitos. Ela vale para o aplicativo Vanep (Android e iOS), para o site e para a API que atende os dois. Ela segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).",
   tocLabel: "Nesta página",
@@ -56,7 +56,7 @@ const privacy: LegalDocument = {
         "Login com Google: quando você escolhe “Entrar com Google”, recebemos do Google seu nome, e-mail, a confirmação de que o e-mail é verificado e um identificador da sua conta Google. Não recebemos sua senha do Google.",
         "Endereço: rua, número, complemento, bairro, cidade, CEP e o identificador do lugar no Google, usados para encontrar motoristas que atendem a sua região e montar rotas.",
         "Dependentes (alunos): nome, data de nascimento, gênero, CPF, telefone e e-mail opcionais, escola, endereço de embarque e dias e turnos de aula.",
-        "Motoristas: foto, dados da CNH (número de registro, categoria, datas de emissão e validade, UF emissora e foto do documento), documentos enviados para verificação, anos de experiência, área de atendimento, horários e preço base.",
+        "Motoristas: foto, dados da CNH (número de registro, categoria, datas de emissão e validade, UF emissora e foto do documento), documentos enviados para verificação, anos de experiência, área de atendimento e horários.",
         "Veículos: placa, marca, modelo, ano, cor, capacidade, fotos do veículo e do documento do veículo.",
         "Auxiliares: dados de cadastro, foto e o motorista ao qual a pessoa está vinculada.",
         "Uso do serviço: propostas, contratos (vigência, valor, parcelas e vencimento), viagens (data, turno, início e fim), mensagens trocadas no chat do app e avaliações entre famílias e motoristas.",
