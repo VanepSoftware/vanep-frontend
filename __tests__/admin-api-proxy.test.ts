@@ -58,12 +58,20 @@ describe("proxyApiRequest", () => {
     vi.clearAllMocks();
   });
 
-  it("returns 401 when there is no session token", async () => {
+  it("returns 401 ProblemDetail in pt-BR when there is no session token", async () => {
     getTokenMock.mockResolvedValueOnce(null);
 
     const response = await proxyApiRequest(request(), "/api/clients");
 
     expect(response.status).toBe(401);
+    expect(response.headers.get("Content-Type")).toBe("application/problem+json");
+    expect(await response.json()).toEqual({
+      type: "about:blank",
+      title: "Unauthorized",
+      status: 401,
+      detail: "Autenticação necessária. Faça login novamente.",
+      code: "auth.unauthenticated",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

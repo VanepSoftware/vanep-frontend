@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useDriverReviewCounts } from "@/components/admin/driver-review-counts";
 import { LoadError } from "@/components/admin/load-error";
 import { Notice } from "@/components/admin/notice";
+import { ApiErrorCodes } from "@/lib/admin/api-problem";
 import { problemMessage } from "@/lib/admin/driver-compliance/messages";
 import type { DriverComplianceDetail } from "@/lib/admin/driver-compliance/types";
 import { driverComplianceUrl } from "@/lib/admin/driver-compliance/urls";
@@ -30,7 +31,7 @@ function errorMessage(error: unknown): string {
 }
 
 function isNotFound(error: unknown): boolean {
-  return error instanceof ApiProblemError && error.problem.status === 404;
+  return error instanceof ApiProblemError && error.problem.code === ApiErrorCodes.DRIVER_NOT_FOUND;
 }
 
 export default function DriverCompliancePage() {

@@ -35,6 +35,19 @@ describe("fetchJson", () => {
     });
   });
 
+  it("omits Content-Type when sending FormData", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 201 }));
+    const body = new FormData();
+    body.set("file", new File(["x"], "foto.png", { type: "image/png" }));
+
+    await expect(fetchJson("/api/upload", { method: "POST", body })).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith("/api/upload", {
+      method: "POST",
+      body,
+      headers: { Accept: "application/json" },
+    });
+  });
+
   it("returns null for an empty answer", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(fetchJson("/api/x")).resolves.toBeNull();

@@ -23,6 +23,7 @@ describe("readApiProblem", () => {
       field: null,
       errors: [],
       blockers: [],
+      retryAfter: null,
     });
   });
 
@@ -72,16 +73,17 @@ describe("readApiProblem", () => {
     );
     expect(format.code).toBeNull();
     expect(format.errors).toEqual([
-      { field: "category", message: "A categoria da CNH deve ser D, E, AD ou AE." },
-      { field: "issuingState", message: "UF emissora inválida." },
-      { field: null, message: "Sem campo." },
+      { field: "category", code: null, message: "A categoria da CNH deve ser D, E, AD ou AE." },
+      { field: "issuingState", code: null, message: "UF emissora inválida." },
+      { field: null, code: null, message: "Sem campo." },
     ]);
   });
 
-  it("ignores codes the screen does not know", async () => {
+  it("preserves codes the screen does not know and lets problemMessage fall back to detail", async () => {
     const result = await readApiProblem(problem(400, { code: "location.cep.invalid", detail: "CEP" }));
-    expect(result.code).toBeNull();
+    expect(result.code).toBe("location.cep.invalid");
     expect(result.detail).toBe("CEP");
+    expect(problemMessage(result)).toBe("CEP");
   });
 
   it("keeps only the status when the body is empty or not JSON", async () => {
@@ -92,13 +94,14 @@ describe("readApiProblem", () => {
       field: null,
       errors: [],
       blockers: [],
+      retryAfter: null,
     });
     expect((await readApiProblem(new Response("<html>", { status: 502 }))).status).toBe(502);
   });
 });
 
 describe("problemMessage", () => {
-  const base = { field: null, errors: [], blockers: [] };
+  const base = { field: null, errors: [], blockers: [], retryAfter: null };
 
   it("uses the screen's text for a known code", () => {
     expect(
@@ -106,8 +109,8 @@ describe("problemMessage", () => {
     ).toContain("Recarregue");
   });
 
-  it("explains a missing permission", () => {
-    expect(problemMessage({ ...base, status: 403, code: null, detail: null })).toBe(
+  it("explains a missing permission via auth.forbidden", () => {
+    expect(problemMessage({ ...base, status: 403, code: "auth.forbidden", detail: null })).toBe(
       "Você não tem permissão para fazer isso.",
     );
   });

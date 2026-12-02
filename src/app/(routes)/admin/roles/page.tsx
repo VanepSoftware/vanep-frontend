@@ -3,11 +3,8 @@
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  ApiErrorCodes,
-  parseApiProblem,
-  resolveApiProblemMessage,
-} from "@/lib/api-problem";
+import { problemMessage } from "@/lib/admin/api-problem";
+import { ApiProblemError, fetchJson } from "@/lib/admin/fetch-json";
 import { t } from "@/lib/l10n";
 import { useAdminQuery } from "@/lib/admin/use-admin-query";
 
@@ -127,27 +124,18 @@ export default function AdminRolesPage() {
     const url =
       editing === "new" ? "/api/admin/roles" : `/api/admin/roles/${encodeURIComponent(editing.token)}`;
     try {
-      const res = await fetch(url, {
+      await fetchJson(url, {
         method: editing === "new" ? "POST" : "PUT",
-        headers: { "Content-Type": "application/json" },
         body: payload,
       });
-      if (!res.ok) {
-        const problem = await parseApiProblem(res);
-        setFormError(
-          resolveApiProblemMessage(problem, messages.saveError, {
-            [ApiErrorCodes.REQUEST_CONFLICT]: messages.saveError,
-            [ApiErrorCodes.ROLE_PERMISSION_NOT_FOUND]: messages.saveError,
-            [ApiErrorCodes.ROLE_NOT_FOUND]: messages.saveError,
-            [ApiErrorCodes.INTERNAL_ERROR]: messages.saveError,
-          }),
-        );
-        return;
-      }
       setEditing(null);
       reload();
-    } catch {
-      setFormError(messages.saveError);
+    } catch (caught) {
+      setFormError(
+        caught instanceof ApiProblemError
+          ? problemMessage(caught.problem, undefined, messages.saveError)
+          : messages.saveError,
+      );
     } finally {
       setSaving(false);
     }
@@ -157,24 +145,17 @@ export default function AdminRolesPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/roles/${encodeURIComponent(deleteTarget.token)}`, {
+      await fetchJson(`/api/admin/roles/${encodeURIComponent(deleteTarget.token)}`, {
         method: "DELETE",
       });
-      if (!res.ok) {
-        const problem = await parseApiProblem(res);
-        setError(
-          resolveApiProblemMessage(problem, messages.deleteError, {
-            [ApiErrorCodes.AUTH_FORBIDDEN]: messages.deleteError,
-            [ApiErrorCodes.INTERNAL_ERROR]: messages.deleteError,
-          }),
-        );
-        setDeleteTarget(null);
-        return;
-      }
       setDeleteTarget(null);
       reload();
-    } catch {
-      setError(messages.deleteError);
+    } catch (caught) {
+      setError(
+        caught instanceof ApiProblemError
+          ? problemMessage(caught.problem, undefined, messages.deleteError)
+          : messages.deleteError,
+      );
       setDeleteTarget(null);
     } finally {
       setDeleting(false);

@@ -338,6 +338,7 @@ const ptBR = {
       photoUploadError: "Não foi possível enviar a foto.",
       photoInvalidType: "Use uma imagem JPG, PNG ou WebP.",
       photoTooLarge: "O arquivo é maior que o limite permitido (5 MB).",
+      photoRequired: "Envie um arquivo de imagem.",
       ratingLabel: "Avaliação",
       statusLabel: "Status",
       addressLabel: "Endereço",

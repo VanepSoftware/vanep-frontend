@@ -3,8 +3,43 @@ import type { JWT } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { ApiErrorCodes } from "@/lib/admin/api-problem";
+import { t } from "@/lib/l10n";
 import { maybeRefreshAccessToken } from "@/lib/server/oauth-session";
 import { persistSession } from "@/lib/server/session-cookie";
+
+const PROBLEM_TITLES: Readonly<Record<number, string>> = {
+  400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
+  404: "Not Found",
+  409: "Conflict",
+  413: "Payload Too Large",
+  415: "Unsupported Media Type",
+  422: "Unprocessable Entity",
+  429: "Too Many Requests",
+  500: "Internal Server Error",
+};
+
+export function problemResponse(status: number, code: string, detail: string): NextResponse {
+  return NextResponse.json(
+    {
+      type: "about:blank",
+      title: PROBLEM_TITLES[status] ?? "Error",
+      status,
+      detail,
+      code,
+    },
+    {
+      status,
+      headers: { "Content-Type": "application/problem+json" },
+    },
+  );
+}
+
+function unauthenticatedResponse(): NextResponse {
+  return problemResponse(401, ApiErrorCodes.AUTH_UNAUTHENTICATED, t("common").unauthenticated);
+}
 
 function apiBaseUrl(): string {
   return process.env.AUTH_URL ?? "";
@@ -44,20 +79,7 @@ export async function proxyApiRequest(
 ): Promise<NextResponse> {
   const auth = await requireAccessToken(req);
   if (!auth) {
-    return NextResponse.json(
-      {
-        type: "about:blank",
-        title: "Unauthorized",
-        status: 401,
-        detail: "Authentication required.",
-        code: "auth.unauthenticated",
-        error: "unauthorized",
-      },
-      {
-        status: 401,
-        headers: { "Content-Type": "application/problem+json" },
-      },
-    );
+    return unauthenticatedResponse();
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
@@ -95,20 +117,7 @@ export async function proxyMultipartUpload(
 ): Promise<NextResponse> {
   const auth = await requireAccessToken(req);
   if (!auth) {
-    return NextResponse.json(
-      {
-        type: "about:blank",
-        title: "Unauthorized",
-        status: 401,
-        detail: "Authentication required.",
-        code: "auth.unauthenticated",
-        error: "unauthorized",
-      },
-      {
-        status: 401,
-        headers: { "Content-Type": "application/problem+json" },
-      },
-    );
+    return unauthenticatedResponse();
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
@@ -164,20 +173,7 @@ function binaryHeaders(response: Response, contentType: string): HeadersInit {
 export async function proxyBinaryDownload(req: NextRequest, path: string): Promise<NextResponse> {
   const auth = await requireAccessToken(req);
   if (!auth) {
-    return NextResponse.json(
-      {
-        type: "about:blank",
-        title: "Unauthorized",
-        status: 401,
-        detail: "Authentication required.",
-        code: "auth.unauthenticated",
-        error: "unauthorized",
-      },
-      {
-        status: 401,
-        headers: { "Content-Type": "application/problem+json" },
-      },
-    );
+    return unauthenticatedResponse();
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
