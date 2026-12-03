@@ -1,21 +1,72 @@
 name: CD
 
+# Produção é publicada pela Vercel. Cada deploy abre um GitHub Deployment no
+# environment "Production" (o flag production_environment vem false; o nome é
+# que separa de "Preview"). vercel.json só habilita o git deploy da main.
+# Avisa success, failure e error. pending, in_progress, queued e inactive
+# não geram mensagem. O git pull no runner self-hosted saiu: o site não é
+# servido daquela máquina.
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
+  deployment_status:
 
 permissions:
   contents: read
 
 jobs:
-  deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: self-hosted
+  notify:
+    name: Avisa no Slack
+    if: >-
+      github.event.deployment.environment == 'Production' &&
+      (
+        github.event.deployment_status.state == 'success' ||
+        github.event.deployment_status.state == 'failure' ||
+        github.event.deployment_status.state == 'error'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Sync local repo
-        working-directory: /home/vanep/vanep-projects/vanep-frontend
+      - name: "Notifica #alertas-deploys"
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOYS }}
+          AMBIENTE: produção (site)
+          RESULTADO: ${{ github.event.deployment_status.state }}
+          VERSAO: ${{ github.event.deployment.sha }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ENVIRONMENT_URL: ${{ github.event.deployment_status.environment_url }}
+          TARGET_URL: ${{ github.event.deployment_status.target_url }}
         run: |
-          git pull origin main
-          echo "Repo local sincronizado!"
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning title=Slack não configurado::Cadastre o secret SLACK_WEBHOOK_DEPLOYS para receber este aviso."
+            exit 0
+          fi
+          versao="$VERSAO"
+          if [[ "$versao" =~ ^[0-9a-f]{40}$ ]]; then versao="${versao:0:7}"; fi
+          case "$RESULTADO" in
+            success) titulo=":white_check_mark: *Deploy em $AMBIENTE concluído*" ;;
+            *)       titulo=":x: *Deploy falhou — $AMBIENTE*" ;;
+          esac
+          deploy_url="${ENVIRONMENT_URL:-}"
+          if [ -z "$deploy_url" ]; then
+            deploy_url="${TARGET_URL:-}"
+          fi
+          links="<$RUN_URL|Ver execução no GitHub>"
+          if [ -n "$deploy_url" ]; then
+            links="<$deploy_url|Ver deploy> · $links"
+          fi
+          texto="$titulo
+          *Repo:* \`${REPO#*/}\` · *Workflow:* $WORKFLOW
+          *Versão:* \`$versao\` · *Por:* $ACTOR
+          $links"
+          # Falha ou error: marca o canal. Sucesso não menciona.
+          if [ "$RESULTADO" != "success" ]; then
+            texto='<!here> '"$texto"
+          fi
+          # Um aviso que não chega não deve deixar o deploy vermelho.
+          # stderr do curl vai para /dev/null: a mensagem de erro pode incluir a URL do webhook.
+          jq -n --arg text "$texto" '{text: $text}' \
+            | curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" 2>/dev/null \
+            || echo "::warning title=Aviso no Slack falhou::Não foi possível enviar a notificação para o Slack."
