@@ -54,7 +54,12 @@ jobs:
           *Repo:* \`${REPO#*/}\` · *Workflow:* $WORKFLOW
           *Versão:* \`$versao\` · *Por:* $ACTOR
           <$RUN_URL|Ver execução no GitHub>"
+          # Falha, cancelamento ou timeout: marca o canal. Sucesso não menciona.
+          if [ "$RESULTADO" != "success" ]; then
+            texto='<!here> '"$texto"
+          fi
           # Um aviso que não chega não deve deixar o deploy vermelho.
+          # stderr do curl vai para /dev/null: a mensagem de erro pode incluir a URL do webhook.
           jq -n --arg text "$texto" '{text: $text}' \
-            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" \
+            | curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" 2>/dev/null \
             || echo "::warning title=Aviso no Slack falhou::Não foi possível enviar a notificação para o Slack."
