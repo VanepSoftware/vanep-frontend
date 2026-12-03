@@ -3,6 +3,11 @@
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ApiProblemError, fetchJson } from "@/lib/admin/fetch-json";
+import {
+  permissionDeleteErrorMessage,
+  permissionSaveErrorMessage,
+} from "@/lib/admin/permissions/error-messages";
 import { t } from "@/lib/l10n";
 import { useAdminQuery } from "@/lib/admin/use-admin-query";
 
@@ -132,19 +137,18 @@ export default function AdminPermissionsPage() {
         ? "/api/admin/role-permissions"
         : `/api/admin/role-permissions/${encodeURIComponent(editing.token)}`;
     try {
-      const res = await fetch(url, {
+      await fetchJson(url, {
         method: editing === "new" ? "POST" : "PUT",
-        headers: { "Content-Type": "application/json" },
         body: payload,
       });
-      if (!res.ok) {
-        setFormError(res.status === 409 ? messages.conflict : messages.saveError);
-        return;
-      }
       setEditing(null);
       reload();
-    } catch {
-      setFormError(messages.saveError);
+    } catch (caught) {
+      setFormError(
+        caught instanceof ApiProblemError
+          ? permissionSaveErrorMessage(caught.problem)
+          : messages.saveError,
+      );
     } finally {
       setSaving(false);
     }
@@ -154,15 +158,18 @@ export default function AdminPermissionsPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res = await fetch(
+      await fetchJson(
         `/api/admin/role-permissions/${encodeURIComponent(deleteTarget.token)}`,
         { method: "DELETE" },
       );
-      if (!res.ok) throw new Error(`status ${res.status}`);
       setDeleteTarget(null);
       reload();
-    } catch {
-      setError(messages.deleteError);
+    } catch (caught) {
+      setError(
+        caught instanceof ApiProblemError
+          ? permissionDeleteErrorMessage(caught.problem)
+          : messages.deleteError,
+      );
       setDeleteTarget(null);
     } finally {
       setDeleting(false);

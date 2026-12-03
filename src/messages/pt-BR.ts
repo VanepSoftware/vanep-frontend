@@ -6,6 +6,10 @@ const ptBR = {
     cancel: "Cancelar",
     close: "Fechar",
     loading: "Carregando...",
+    unauthenticated: "Autenticação necessária. Faça login novamente.",
+    forbidden: "Você não tem permissão para realizar esta ação.",
+    rateLimited: "Muitas tentativas. Aguarde um momento e tente novamente.",
+    internalError: "Ocorreu um erro inesperado. Tente novamente em instantes.",
   },
 
   landing: {
@@ -334,6 +338,7 @@ const ptBR = {
       photoUploadError: "Não foi possível enviar a foto.",
       photoInvalidType: "Use uma imagem JPG, PNG ou WebP.",
       photoTooLarge: "O arquivo é maior que o limite permitido (5 MB).",
+      photoRequired: "Envie um arquivo de imagem.",
       ratingLabel: "Avaliação",
       statusLabel: "Status",
       addressLabel: "Endereço",
