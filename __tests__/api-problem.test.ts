@@ -222,7 +222,7 @@ describe("api-problem", () => {
         clientPhotoErrorMessage(
           normalizeApiProblem({ code: ApiErrorCodes.MEDIA_FILE_REQUIRED }, 400),
         ),
-      ).toBe(clientsMessages.photoInvalidType);
+      ).toBe(clientsMessages.photoRequired);
       expect(
         clientPhotoErrorMessage(
           normalizeApiProblem({ code: "media.other", detail: "Erro de mídia" }, 400),

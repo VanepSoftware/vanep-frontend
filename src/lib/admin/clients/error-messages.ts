@@ -16,7 +16,7 @@ export const CLIENT_PHOTO_ERROR_CODES: Readonly<Partial<Record<string, string>>>
   [ApiErrorCodes.MEDIA_FILE_TOO_LARGE]: messages.photoTooLarge,
   [ApiErrorCodes.MEDIA_MIME_NOT_ALLOWED]: messages.photoInvalidType,
   [ApiErrorCodes.MEDIA_FILE_UNREADABLE]: messages.photoInvalidType,
-  [ApiErrorCodes.MEDIA_FILE_REQUIRED]: messages.photoInvalidType,
+  [ApiErrorCodes.MEDIA_FILE_REQUIRED]: messages.photoRequired,
   [ApiErrorCodes.AUTH_FORBIDDEN]: messages.editForbidden,
   [ApiErrorCodes.CLIENT_NOT_FOUND]: messages.editNotFound,
   [ApiErrorCodes.CLIENT_PROFILE_NOT_FOUND]: messages.editNotFound,
