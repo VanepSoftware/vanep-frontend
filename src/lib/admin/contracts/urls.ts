@@ -12,6 +12,9 @@ export function contractsUrl(query: URLSearchParams): string {
   return suffix ? `${BASE}?${suffix}` : BASE;
 }
 
+/** Só o total de "Precisam de ação", para o contador do menu (design D7). */
+export const NEEDS_ACTION_COUNT_URL = `${BASE}?needsAction=true&size=1`;
+
 /** O contrato (`GET`), a mudança de status (`PATCH`) e a exclusão (`DELETE`). */
 export function contractUrl(token: string): string {
   return contractPath(token);
@@ -47,4 +50,13 @@ export function contractSignedPdfUrl(token: string, signedPdfSha256: string | nu
 /** A página do contrato no painel. */
 export function contractPageHref(token: string): string {
   return `/admin/contracts/${encodeURIComponent(token)}`;
+}
+
+/** O tamanho da busca de motoristas do painel de filtros (design D17). */
+export const DRIVER_SEARCH_SIZE = 8;
+
+/** Busca de motoristas pelo nome, em todos os cadastros (`view=ALL`). */
+export function driverSearchUrl(q: string): string {
+  const query = new URLSearchParams({ view: "ALL", q, size: String(DRIVER_SEARCH_SIZE) });
+  return `/api/admin/drivers/compliance?${query}`;
 }
