@@ -1084,8 +1084,12 @@ const ptBR = {
         },
         sendFailed: {
           title: "Falha no envio para assinatura",
+          invalidClientEmail:
+            "O serviço de assinatura recusou o e-mail de {name}, o responsável. Solicite a atualização do e-mail no perfil e envie novamente. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
+          invalidDriverEmail:
+            "O serviço de assinatura recusou o e-mail de {name}, o motorista. Solicite a atualização do e-mail no perfil e envie novamente. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
           invalidEmail:
-            "O serviço de assinatura recusou o e-mail de uma das partes. Solicite a atualização do e-mail no perfil e envie novamente. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
+            "O serviço de assinatura recusou os e-mails das partes, ou não disse de qual delas. Confira o e-mail das duas, solicite a atualização no perfil e envie novamente. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
           other:
             "O serviço de assinatura não aceitou o envio. Envie novamente em instantes. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
         },
@@ -1201,7 +1205,9 @@ const ptBR = {
           UNKNOWN: "erro desconhecido",
         },
         sendFailure: {
-          INVALID_SIGNER_EMAIL: "E-mail recusado pelo serviço de assinatura",
+          INVALID_CLIENT_EMAIL: "E-mail do responsável recusado pelo serviço de assinatura",
+          INVALID_DRIVER_EMAIL: "E-mail do motorista recusado pelo serviço de assinatura",
+          INVALID_SIGNER_EMAIL: "E-mails recusados pelo serviço de assinatura",
           DUPLICATE_DOCUMENT: "Documento duplicado no serviço de assinatura",
           PROVIDER_AUTH_FAILED: "O serviço de assinatura recusou as credenciais da Vanep",
           PROVIDER_REJECTED: "O serviço de assinatura recusou o envio",

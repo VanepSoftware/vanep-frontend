@@ -34,6 +34,11 @@ export type SignatureStatus =
   | "CANCELLED";
 
 export type SignatureSendFailureCode =
+  /** Só o e-mail do responsável foi recusado. */
+  | "INVALID_CLIENT_EMAIL"
+  /** Só o e-mail do motorista foi recusado. */
+  | "INVALID_DRIVER_EMAIL"
+  /** Os dois foram recusados, ou o serviço não disse qual. */
   | "INVALID_SIGNER_EMAIL"
   | "DUPLICATE_DOCUMENT"
   | "PROVIDER_AUTH_FAILED"

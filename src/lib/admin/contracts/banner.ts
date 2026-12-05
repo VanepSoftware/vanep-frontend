@@ -62,6 +62,30 @@ type BannerOptions = {
   signingDisabled: boolean;
 };
 
+/**
+ * O texto e as ações da falha no envio (design D9). O back diz de quem é o
+ * e-mail recusado; a faixa leva ao perfil de quem precisa corrigi-lo.
+ */
+function sendFailure(contract: Contract): Pick<Banner, "body" | "actions"> {
+  const send = { action: "sendForSignature", primary: true } as const;
+  switch (contract.signature?.sendFailureCode) {
+    case "INVALID_CLIENT_EMAIL":
+      return {
+        body: interpolate(texts.sendFailed.invalidClientEmail, { name: contract.clientName }),
+        actions: [send, { action: "viewClient" }],
+      };
+    case "INVALID_DRIVER_EMAIL":
+      return {
+        body: interpolate(texts.sendFailed.invalidDriverEmail, { name: contract.driverName }),
+        actions: [send, { action: "viewDriver" }],
+      };
+    case "INVALID_SIGNER_EMAIL":
+      return { body: texts.sendFailed.invalidEmail, actions: [send, { action: "viewClient" }, { action: "viewDriver" }] };
+    default:
+      return { body: texts.sendFailed.other, actions: [send] };
+  }
+}
+
 /** A faixa do topo: no máximo uma, a primeira que valer na ordem do design D9. */
 export function contractBanner(contract: Contract, { signingDisabled }: BannerOptions): Banner | null {
   const situation = situationOf(contract);
@@ -78,14 +102,12 @@ export function contractBanner(contract: Contract, { signingDisabled }: BannerOp
     };
   }
   if (situation === "SEND_FAILED") {
-    const invalidEmail = signature?.sendFailureCode === "INVALID_SIGNER_EMAIL";
     return {
       kind: "sendFailed",
       tone: "danger",
       role: "alert",
       title: texts.sendFailed.title,
-      body: invalidEmail ? texts.sendFailed.invalidEmail : texts.sendFailed.other,
-      actions: [{ action: "sendForSignature", primary: true }],
+      ...sendFailure(contract),
     };
   }
   if (situation === "AWAITING_SEND" && signingDisabled) {

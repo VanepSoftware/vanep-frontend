@@ -4,7 +4,7 @@ import { contractBanner, deliveryFailedOnTurn, deliveryFailedParty } from "@/lib
 import { changesOnItsOwn, contractDocuments, contractOrigin, contractTitle, itemsSummary } from "@/lib/admin/contracts/details";
 import { plainText, richText } from "@/lib/admin/contracts/rich-text";
 import { type SignatureStep, signatureAside, signatureSteps } from "@/lib/admin/contracts/signature-steps";
-import type { Contract } from "@/lib/admin/contracts/types";
+import type { Contract, SignatureSendFailureCode } from "@/lib/admin/contracts/types";
 
 import {
   NOW,
@@ -56,11 +56,42 @@ describe("contractBanner", () => {
     });
   });
 
-  it("explains a refused e-mail apart from other send failures", () => {
-    const invalid = contractSignature({ status: "SEND_FAILED", sentAt: null, sendFailureCode: "INVALID_SIGNER_EMAIL" });
-    const other = contractSignature({ status: "SEND_FAILED", sentAt: null, sendFailureCode: "PROVIDER_UNAVAILABLE" });
-    expect(contractBanner(contract({ signature: invalid }), ENABLED)?.body).toMatch(/^O serviço de assinatura recusou o e-mail/);
-    expect(contractBanner(contract({ signature: other }), ENABLED)?.body).toMatch(/^O serviço de assinatura não aceitou/);
+  describe("send failure", () => {
+    const failedWith = (sendFailureCode: SignatureSendFailureCode) =>
+      contractBanner(
+        contract({ signature: contractSignature({ status: "SEND_FAILED", sentAt: null, sendFailureCode }) }),
+        ENABLED,
+      );
+    const send = { action: "sendForSignature", primary: true };
+
+    it("names the client whose e-mail was refused and links to the clients", () => {
+      expect(failedWith("INVALID_CLIENT_EMAIL")).toMatchObject({
+        kind: "sendFailed",
+        body: expect.stringMatching(/^O serviço de assinatura recusou o e-mail de Camila Duarte, o responsável\./),
+        actions: [send, { action: "viewClient" }],
+      });
+    });
+
+    it("names the driver whose e-mail was refused and links to the driver", () => {
+      expect(failedWith("INVALID_DRIVER_EMAIL")).toMatchObject({
+        body: expect.stringMatching(/^O serviço de assinatura recusou o e-mail de Fernanda Dias, o motorista\./),
+        actions: [send, { action: "viewDriver" }],
+      });
+    });
+
+    it("links to both parties when the service did not say whose e-mail it was", () => {
+      expect(failedWith("INVALID_SIGNER_EMAIL")).toMatchObject({
+        body: expect.stringMatching(/^O serviço de assinatura recusou os e-mails das partes, ou não disse de qual/),
+        actions: [send, { action: "viewClient" }, { action: "viewDriver" }],
+      });
+    });
+
+    it("only offers to send again for other failures", () => {
+      expect(failedWith("PROVIDER_UNAVAILABLE")).toMatchObject({
+        body: expect.stringMatching(/^O serviço de assinatura não aceitou/),
+        actions: [send],
+      });
+    });
   });
 
   it("offers to send or cancel a contract never sent", () => {
@@ -159,11 +190,11 @@ describe("signatureSteps", () => {
 
   it("shows the send queued and the send failed", () => {
     expect(stepsOf(contract({ signature: { ...notSent, sendRequested: true } }))[1].title).toBe("Enviando para assinatura");
-    const failed = contractSignature({ status: "SEND_FAILED", sentAt: null, sendFailureCode: "INVALID_SIGNER_EMAIL" });
+    const failed = contractSignature({ status: "SEND_FAILED", sentAt: null, sendFailureCode: "INVALID_DRIVER_EMAIL" });
     expect(stepsOf(contract({ signature: failed }))[1]).toEqual({
       state: "failed",
       title: "Envio para assinatura falhou",
-      detail: "E-mail recusado pelo serviço de assinatura (INVALID_SIGNER_EMAIL). Nenhuma parte recebeu o link.",
+      detail: "E-mail do motorista recusado pelo serviço de assinatura (INVALID_DRIVER_EMAIL). Nenhuma parte recebeu o link.",
     });
   });
 
