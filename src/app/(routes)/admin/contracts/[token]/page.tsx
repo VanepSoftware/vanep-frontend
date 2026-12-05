@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 
+import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { LoadError } from "@/components/admin/load-error";
+import { Notice } from "@/components/admin/notice";
 import { ApiErrorCodes } from "@/lib/admin/api-problem";
-import { contractBanner } from "@/lib/admin/contracts/banner";
+import { type Follow, followExpired, isFollowing, startFollowing } from "@/lib/admin/contracts/actions";
+import { type BannerAction, contractBanner } from "@/lib/admin/contracts/banner";
 import { changesOnItsOwn, contractTitle } from "@/lib/admin/contracts/details";
+import { EMPTY_FILTERS, filtersHref } from "@/lib/admin/contracts/filters";
 import { contractProblemMessage } from "@/lib/admin/contracts/messages";
 import type { Contract } from "@/lib/admin/contracts/types";
 import { CONTRACTS_PAGE_HREF, contractUrl } from "@/lib/admin/contracts/urls";
@@ -15,12 +20,16 @@ import { useJsonResource } from "@/lib/admin/use-json-resource";
 import { usePolling } from "@/lib/admin/use-polling";
 import { t } from "@/lib/l10n";
 
-import { ContractBanner } from "./_components/contract-banner";
+import { type ActionDone, useContractActions } from "./_components/contract-actions";
+import { BANNER_BUTTON, ContractBanner } from "./_components/contract-banner";
 import { ContractBreadcrumb, ContractHeader } from "./_components/contract-header";
+import { ContractMenu } from "./_components/contract-menu";
 import { DocumentsSection, ItemsSection, PartiesSection, SummarySection } from "./_components/contract-sections";
 import { SignatureSection } from "./_components/signature-section";
 
-const page = t("admin").contracts.page;
+const contracts = t("admin").contracts;
+const page = contracts.page;
+const actionTexts = contracts.actions;
 
 /** A cada quanto a página lê de novo enquanto o contrato muda sozinho (design D8). */
 const POLL_INTERVAL_MS = 5_000;
@@ -38,23 +47,111 @@ export default function ContractPage() {
   const { state, latest, reload } = useJsonResource<Contract>(contractUrl(token));
   const contract = state.status === "ready" ? state.data : latest;
 
-  usePolling(contract !== null && changesOnItsOwn(contract), reload, POLL_INTERVAL_MS);
-
   if (!contract) {
     if (state.status === "error" && isNotFound(state.error)) return <NotFound />;
     if (state.status === "error") return <LoadError message={errorMessage(state.error)} onRetry={reload} />;
     return <Loading />;
   }
 
+  return (
+    <ContractView
+      // O estado da página (aviso, acompanhar, assinatura desligada) é de um contrato só.
+      key={contract.token}
+      contract={contract}
+      loadError={state.status === "error" ? errorMessage(state.error) : null}
+      reload={reload}
+    />
+  );
+}
+
+type PageNotice = { tone: "success" | "danger"; text: string };
+
+function ContractView({
+  contract,
+  loadError,
+  reload,
+}: {
+  contract: Contract;
+  loadError: string | null;
+  reload: () => void;
+}) {
+  const router = useRouter();
+  const { refresh: refreshCount } = useContractActionCount();
+  const [notice, setNotice] = useState<PageNotice | null>(null);
+  const [follow, setFollow] = useState<Follow | null>(null);
+  // Vale até a página ser recarregada (design D16).
+  const [signingDisabled, setSigningDisabled] = useState(false);
+
+  const actions = useContractActions(contract, {
+    onDone: ({ notice: text, follow: shouldFollow }: ActionDone) => {
+      reload();
+      refreshCount();
+      if (text) setNotice({ tone: "success", text });
+      if (shouldFollow) setFollow(startFollowing(contract, Date.now()));
+    },
+    onSigningDisabled: () => setSigningDisabled(true),
+    onDeleted: () => {
+      refreshCount();
+      router.push(filtersHref(EMPTY_FILTERS));
+    },
+  });
+
+  const following = isFollowing(follow, contract);
+  usePolling(changesOnItsOwn(contract) || following, () => {
+    if (follow && followExpired(follow, Date.now())) setFollow(null);
+    else reload();
+  }, POLL_INTERVAL_MS);
+
   const now = new Date();
-  const banner = contractBanner(contract, { signingDisabled: false });
+  const banner = contractBanner(contract, { signingDisabled });
+
+  const copyNumber = () => {
+    void navigator.clipboard.writeText(contract.token).then(() =>
+      setNotice({ tone: "success", text: actionTexts.copied }),
+    );
+  };
+
+  const renderBannerAction = (action: BannerAction, { primary, disabled }: { primary: boolean; disabled: boolean }) => {
+    if (action !== "retryDocument" && action !== "sendForSignature" && action !== "cancel") return null;
+    const label =
+      action === "sendForSignature" && banner?.kind === "sendFailed"
+        ? actionTexts.banner.sendAgain
+        : actionTexts.banner[action];
+    return (
+      <button
+        type="button"
+        disabled={disabled || actions.busy}
+        onClick={() => actions.open(action)}
+        className={primary ? BANNER_BUTTON.primary : BANNER_BUTTON.secondary}
+      >
+        {label}
+      </button>
+    );
+  };
+
+  const shownNotice: PageNotice | null = actions.error ? { tone: "danger", text: actions.error } : notice;
 
   return (
     <div>
       <ContractBreadcrumb title={contractTitle(contract)} />
-      {state.status === "error" && <LoadError message={errorMessage(state.error)} onRetry={reload} />}
-      {banner && <ContractBanner banner={banner} contract={contract} />}
-      <ContractHeader contract={contract} />
+      {loadError && <LoadError message={loadError} onRetry={reload} />}
+      {shownNotice && (
+        <Notice
+          tone={shownNotice.tone}
+          dismissLabel={actionTexts.notices.dismiss}
+          onDismiss={() => {
+            setNotice(null);
+            actions.clearError();
+          }}
+        >
+          {shownNotice.text}
+        </Notice>
+      )}
+      {banner && <ContractBanner banner={banner} contract={contract} renderAction={renderBannerAction} />}
+      <ContractHeader
+        contract={contract}
+        actions={<ContractMenu contract={contract} onAction={actions.open} onCopy={copyNumber} />}
+      />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <SignatureSection contract={contract} now={now} />
@@ -66,6 +163,7 @@ export default function ContractPage() {
           <SummarySection contract={contract} />
         </div>
       </div>
+      {actions.element}
     </div>
   );
 }

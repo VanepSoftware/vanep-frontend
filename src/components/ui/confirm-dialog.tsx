@@ -12,6 +12,10 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel?: string;
+  /** O texto do botão de voltar; o padrão é "Cancelar". */
+  cancelLabel?: string;
+  /** Esconde o botão de confirmar, quando a resposta da API deixa só o "Fechar". */
+  confirmHidden?: boolean;
   busy?: boolean;
   /**
    * `danger` para excluir ou recusar; `brand` para uma ação que segue o fluxo;
@@ -37,6 +41,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
+  confirmHidden = false,
   busy = false,
   tone = "danger",
   error = null,
@@ -66,17 +72,19 @@ export function ConfirmDialog({
             disabled={busy}
             className="rounded-lg border border-border px-4 py-2 text-sm text-foreground transition-all duration-200 hover:border-border-strong hover:bg-muted active:scale-[0.97] disabled:opacity-50"
           >
-            {common.cancel}
+            {cancelLabel ?? common.cancel}
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={busy}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:brightness-110 hover:shadow-md active:scale-[0.97] active:shadow-sm disabled:opacity-50 ${CONFIRM_CLASS[tone]}`}
-          >
-            {!busy && icon}
-            {busy ? common.loading : (confirmLabel ?? common.confirm)}
-          </button>
+          {!confirmHidden && (
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={busy}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-200 hover:brightness-110 hover:shadow-md active:scale-[0.97] active:shadow-sm disabled:opacity-50 ${CONFIRM_CLASS[tone]}`}
+            >
+              {!busy && icon}
+              {busy ? common.loading : (confirmLabel ?? common.confirm)}
+            </button>
+          )}
         </div>
       </div>
     </Modal>

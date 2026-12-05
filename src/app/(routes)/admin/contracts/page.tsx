@@ -1,12 +1,19 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { ListPager } from "@/components/admin/list-pager";
 import { LoadError } from "@/components/admin/load-error";
 import { SearchBox } from "@/components/admin/search-box";
+import { UndoToast } from "@/components/admin/undo-toast";
+import { restoreRequest } from "@/lib/admin/contracts/actions";
+import {
+  deletedContractSnapshot,
+  dismissDeletedContract,
+  subscribeDeletedContract,
+} from "@/lib/admin/contracts/deleted-handoff";
 import {
   type ContractFilters,
   EMPTY_FILTERS,
@@ -25,11 +32,11 @@ import {
 import { contractProblemMessage } from "@/lib/admin/contracts/messages";
 import { contractRow } from "@/lib/admin/contracts/row";
 import type { Contract } from "@/lib/admin/contracts/types";
-import { contractsUrl } from "@/lib/admin/contracts/urls";
-import { ApiProblemError } from "@/lib/admin/fetch-json";
+import { contractPageHref, contractsUrl } from "@/lib/admin/contracts/urls";
+import { ApiProblemError, fetchJson } from "@/lib/admin/fetch-json";
 import { parseSpringPage } from "@/lib/admin/spring-page";
 import { useJsonResource } from "@/lib/admin/use-json-resource";
-import { t } from "@/lib/l10n";
+import { interpolate, t } from "@/lib/l10n";
 
 import { ContractTable } from "./_components/contract-table";
 import { FilterButton, FilterChips } from "./_components/filter-bar";
@@ -37,9 +44,11 @@ import { FilterPanel } from "./_components/filter-panel";
 import { EmptyCard, ListEmpty } from "./_components/list-empty";
 import { ViewToggle } from "./_components/view-toggle";
 
-const list = t("admin").contracts.list;
+const contracts = t("admin").contracts;
+const list = contracts.list;
 /** A API recusa uma busca maior (`contract.search.too_long`). */
 const SEARCH_MAX_LENGTH = 100;
+const undo = contracts.actions.undo;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiProblemError ? contractProblemMessage(error.problem) : list.error.message;
@@ -161,6 +170,8 @@ function ContractList() {
         </div>
       )}
 
+      <DeletedToast />
+
       <FilterPanel
         open={panelOpen}
         onOpenChange={setPanelOpen}
@@ -171,5 +182,56 @@ function ContractList() {
         }}
       />
     </section>
+  );
+}
+
+/**
+ * O aviso "Contrato … excluído." com "Desfazer", depois de excluir na página do
+ * contrato (design D14). A lista lê o aviso uma vez e apaga.
+ */
+function DeletedToast() {
+  const router = useRouter();
+  const { refresh: refreshCount } = useContractActionCount();
+  const deleted = useSyncExternalStore(
+    subscribeDeletedContract,
+    () => deletedContractSnapshot(sessionStorage),
+    () => null,
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const dismiss = useCallback(() => {
+    dismissDeletedContract();
+    setError(null);
+  }, []);
+
+  if (!deleted) return null;
+
+  const restore = async () => {
+    const { url, init } = restoreRequest(deleted.token);
+    setBusy(true);
+    setError(null);
+    try {
+      await fetchJson(url, init);
+      dismissDeletedContract();
+      refreshCount();
+      router.push(contractPageHref(deleted.token));
+    } catch (caught) {
+      setError(caught instanceof ApiProblemError ? contractProblemMessage(caught.problem) : contracts.errors.generic);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <UndoToast
+      message={interpolate(undo.deleted, { client: deleted.clientName, driver: deleted.driverName })}
+      undoLabel={undo.undo}
+      dismissLabel={undo.dismiss}
+      onUndo={() => void restore()}
+      onDismiss={dismiss}
+      busy={busy}
+      error={error}
+    />
   );
 }
