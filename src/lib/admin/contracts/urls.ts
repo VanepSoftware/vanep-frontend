@@ -47,6 +47,17 @@ export function contractSignedPdfUrl(token: string, signedPdfSha256: string | nu
   return withVersion(`${contractPath(token)}/document/signed`, signedPdfSha256);
 }
 
+/** A página do motorista no painel ("Ver motorista"). */
+export function driverPageHref(driverToken: string): string {
+  return `/admin/drivers/${encodeURIComponent(driverToken)}`;
+}
+
+/** A tela de clientes ainda não tem página por cliente: "Ver cliente" abre a lista. */
+export const CLIENTS_PAGE_HREF = "/admin/clients";
+
+/** A lista de contratos. */
+export const CONTRACTS_PAGE_HREF = "/admin/contracts";
+
 /** A página do contrato no painel. */
 export function contractPageHref(token: string): string {
   return `/admin/contracts/${encodeURIComponent(token)}`;
