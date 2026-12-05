@@ -301,11 +301,12 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 |---|---|
 | `AWAITING_SIGNATURES` com documento | Cancelar contrato ("Avisa as partes e bloqueia a assinatura", ou "Avisa as partes" antes do envio); Excluir contrato |
 | `AWAITING_SIGNATURES` sem documento | Marcar como assinado ("Assinado fora da Vanep"); Cancelar contrato; Excluir contrato |
-| `SIGNED` | Colocar em vigor ("Começa antes da data de início"); Excluir (bloqueado: "Encerre ou rescinda antes") |
+| `SIGNED` | Colocar em vigor ("Começa antes da data de início"); Cancelar contrato ("Avisa as partes"); Excluir (bloqueado: "Cancele antes") |
 | `ACTIVE` | Suspender contrato ("Pausa o contrato até ser reativado"); Encerrar contrato ("Fim combinado do período"); Rescindir contrato ("Fim antes do período"); Excluir (bloqueado) |
 | `SUSPENDED` | Reativar contrato; Encerrar; Rescindir; Excluir (bloqueado) |
 | `CANCELLED`, `ENDED`, `TERMINATED` e `SUPERSEDED` | Excluir contrato |
 
+- **Assinado:** o back aceita `SIGNED` → `CANCELLED` (`ContractTransitionPolicy`), então o menu oferece "Cancelar contrato", e "Excluir" pede o cancelamento antes. "Encerre ou rescinda antes" vale só em vigor e suspenso, que são os status que aceitam encerrar e rescindir (decisão do dono em 05/12/2026).
 - **Excluir num contrato `AWAITING_SIGNATURES`** fica liberado só antes do envio: sem `sentAt`, sem `sendRequested` e com o status de assinatura em `NOT_SENT` ou `SEND_FAILED`. Depois do envio, fica bloqueado com "Cancele antes: ele já foi enviado para assinatura". Sem o `sendRequested` (D2 item 5), um envio na fila parece "nunca enviado", e o 409 `cancel_first` aparece no diálogo.
 - **A ação principal fica na faixa (D9), não no cabeçalho.** O cabeçalho só tem "Mais ações". É o mesmo desenho do canvas.
 - **Confirmações:** toda ação que muda o contrato confirma antes. As exceções são "Gerar documento de novo", que não avisa ninguém, e "Copiar".
@@ -313,6 +314,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 | Ação | Título | Texto | Botão (tom) |
 |---|---|---|---|
 | Cancelar | Cancelar este contrato? | As duas partes serão notificadas, e a assinatura será bloqueada na Autentique, inclusive para quem já abriu o link. Esta ação não pode ser desfeita: para contratar novamente, a família precisa fazer uma nova solicitação. | Cancelar contrato (danger) |
+| Cancelar um assinado | Cancelar este contrato? | As duas partes serão notificadas. Esta ação não pode ser desfeita: para contratar novamente, a família precisa fazer uma nova solicitação. | Cancelar contrato (danger) |
 | Excluir | Excluir este contrato? | O contrato deixa de aparecer nas listas e na busca. Os documentos continuam armazenados, e a exclusão pode ser desfeita logo em seguida. | Excluir contrato (danger) |
 | Enviar | Enviar para assinatura? | As partes recebem o e-mail do serviço de assinatura, e o prazo de 48 h do responsável começa agora. | Enviar para assinatura (brand) |
 | Colocar em vigor | Colocar este contrato em vigor? | O contrato passa a valer antes da data de início. | Colocar em vigor (brand) |
