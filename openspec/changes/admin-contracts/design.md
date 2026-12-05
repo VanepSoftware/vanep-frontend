@@ -224,7 +224,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 | # | Quando | Tom e papel | Título | Ações |
 |---|---|---|---|---|
 | 1 | `DOCUMENT_FAILED` | vermelha, `alert` | Falha ao gerar o documento | Gerar documento de novo (principal) |
-| 2 | `SEND_FAILED` | vermelha, `alert` | Falha no envio para assinatura | Enviar de novo (principal) |
+| 2 | `SEND_FAILED` | vermelha, `alert` | Falha no envio para assinatura | Enviar de novo (principal); com e-mail recusado, também Ver cliente e/ou Ver motorista |
 | 3 | `AWAITING_SEND` e a assinatura desligada (D16) | cinza, `status` | Assinatura eletrônica desligada neste ambiente | Enviar para assinatura (desabilitado) |
 | 4 | `AWAITING_SEND` sem `sendRequested` | âmbar, `status` | Contrato não enviado para assinatura | Enviar para assinatura (principal), Cancelar contrato |
 | 5 | aguardando uma parte e `documentMissingAt` | vermelha, `alert` | Documento não encontrado na Autentique | Cancelar contrato |
@@ -235,7 +235,13 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
   - nos outros casos, é do motorista.
 
   A faixa só aparece quando o e-mail é de quem está na vez. Um e-mail do responsável que já assinou não precisa mais da equipe.
-- **Texto da falha no envio:** depende do `sendFailureCode`. `INVALID_SIGNER_EMAIL` diz que o serviço recusou o e-mail de uma das partes. Os outros códigos dizem que o serviço de assinatura não aceitou o envio. Os dois textos terminam lembrando que as partes não foram avisadas e que o prazo só começa no envio.
+- **Texto da falha no envio:** depende do `sendFailureCode`. O back diz de quem é o e-mail recusado, e o front não deduz nada:
+  - `INVALID_CLIENT_EMAIL`: o serviço recusou o e-mail do responsável, pelo nome; a faixa tem "Ver cliente";
+  - `INVALID_DRIVER_EMAIL`: o serviço recusou o e-mail do motorista, pelo nome; a faixa tem "Ver motorista";
+  - `INVALID_SIGNER_EMAIL`: recusou os dois, ou não disse qual; a faixa tem "Ver cliente" e "Ver motorista";
+  - os outros códigos: o serviço de assinatura não aceitou o envio.
+
+  Todos os textos terminam lembrando que as partes não foram avisadas e que o prazo só começa no envio.
 - **Texto da falha no documento:** quando o `failureCode` existe, a faixa diz o motivo e a hora: "erro ao gravar o arquivo (STORAGE_FAILED) · 02/12 às 14:35".
 - **"Ver motorista"** abre `/admin/drivers/{driverToken}`. **"Ver cliente"** abre `/admin/clients`: a tela de clientes ainda não tem página por cliente.
 

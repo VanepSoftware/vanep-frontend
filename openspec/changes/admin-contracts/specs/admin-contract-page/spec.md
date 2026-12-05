@@ -26,10 +26,20 @@ O cabeçalho SHALL mostrar a trilha "Contratos / {responsável} e {motorista}", 
 
 A página SHALL mostrar no máximo uma faixa, a primeira que valer na ordem do design D9, com o tom, o papel (`alert` ou `status`), o título, o texto e as ações de lá. Sem nenhuma, a página SHALL NOT mostrar faixa.
 
-#### Scenario: Envio falhou por e-mail recusado
+#### Scenario: Envio falhou pelo e-mail do responsável
+
+- **WHEN** o status é `SEND_FAILED` com `sendFailureCode` `INVALID_CLIENT_EMAIL`
+- **THEN** a faixa vermelha "Falha no envio para assinatura" diz que o serviço recusou o e-mail do responsável, pelo nome, e tem "Enviar de novo" e "Ver cliente"
+
+#### Scenario: Envio falhou pelo e-mail do motorista
+
+- **WHEN** o status é `SEND_FAILED` com `sendFailureCode` `INVALID_DRIVER_EMAIL`
+- **THEN** a faixa diz que o serviço recusou o e-mail do motorista, pelo nome, e tem "Enviar de novo" e "Ver motorista"
+
+#### Scenario: Envio falhou sem saber de quem é o e-mail
 
 - **WHEN** o status é `SEND_FAILED` com `sendFailureCode` `INVALID_SIGNER_EMAIL`
-- **THEN** a faixa vermelha "Falha no envio para assinatura" diz que o serviço recusou o e-mail de uma das partes e tem "Enviar de novo"
+- **THEN** a faixa diz que o serviço recusou os e-mails das partes, ou não disse qual, e tem "Enviar de novo", "Ver cliente" e "Ver motorista"
 
 #### Scenario: Não enviado
 
