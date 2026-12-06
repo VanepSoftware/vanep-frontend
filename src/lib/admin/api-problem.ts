@@ -95,6 +95,7 @@ export const ApiErrorCodes = {
   USER_PROFILE_PHONE_BLANK: "user.profile.phone.blank",
   USER_PROFILE_EMAIL_SAME: "user.profile.email.same",
   USER_PROFILE_EMAIL_INVALID: "user.profile.email.invalid",
+  USER_EMAIL_PLUS_NOT_ALLOWED: "user.email.plus_not_allowed",
   USER_PROFILE_EMAIL_REQUIRED: "user.profile.email.required",
   USER_PROFILE_NAME_TOO_LONG: "user.profile.name.too_long",
   USER_PROFILE_PHONE_TOO_LONG: "user.profile.phone.too_long",
