@@ -58,6 +58,14 @@ function contractPdf(contract: Contract, now: Date): DocumentEntry {
 function signedPdf(contract: Contract, now: Date): DocumentEntry {
   const entry = { key: "signed" as const, name: docs.signed, href: null };
   const signature = contract.signature;
+  if (!contract.document) return { ...entry, detail: docs.none };
+  if (contract.status === "CANCELLED") {
+    const signedBeforeCancel = Boolean(signature?.clientSignedAt && signature?.driverSignedAt);
+    return {
+      ...entry,
+      detail: signedBeforeCancel ? docs.signedCancelledAfterSigning : docs.signedCancelled,
+    };
+  }
   if (signature?.signedPdfSha256) {
     return {
       ...entry,
@@ -67,9 +75,7 @@ function signedPdf(contract: Contract, now: Date): DocumentEntry {
       href: contractSignedPdfUrl(contract.token, signature.signedPdfSha256),
     };
   }
-  if (!contract.document) return { ...entry, detail: docs.none };
   if (situationOf(contract) === "FINISHING") return { ...entry, detail: docs.signedFinishing };
-  if (contract.status === "CANCELLED") return { ...entry, detail: docs.signedCancelled };
   return { ...entry, detail: docs.signedPending };
 }
 

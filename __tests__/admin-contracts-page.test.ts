@@ -314,7 +314,7 @@ describe("signatureSteps", () => {
         clientSignedAt: "2026-12-03T18:10:00Z",
         driverSignedAt: "2026-12-04T11:42:00Z",
         deadlineAt: null,
-        signedPdfSha256: "signed-sha",
+        signedPdfSha256: null,
         cancelReason: "SLOT_TAKEN",
         cancelledAt: "2026-12-04T11:43:00Z",
       }),
@@ -403,6 +403,21 @@ describe("contract details", () => {
       "Não existe: o contrato foi cancelado antes das assinaturas",
     ],
     [
+      "cancelled after signing",
+      contract({
+        status: "CANCELLED",
+        signature: contractSignature({
+          status: "CANCELLED",
+          clientSignedAt: "2026-12-03T18:10:00Z",
+          driverSignedAt: "2026-12-04T11:42:00Z",
+          signedPdfSha256: "signed-sha",
+          cancelReason: "SLOT_TAKEN",
+        }),
+      }),
+      "Modelo de contrato v3 · gerado em 03/12 às 14:31",
+      "Indisponível para download: contrato cancelado (guardado apenas como registro interno)",
+    ],
+    [
       "made by the team",
       contract({ document: null, signature: null }),
       "Não existe: o contrato foi criado pela equipe",
@@ -411,6 +426,7 @@ describe("contract details", () => {
   ])("explains the PDFs of a contract %s", (_name, value, pdf, signed) => {
     const [first, second] = contractDocuments(value, NOW);
     expect([first.detail, second.detail]).toEqual([pdf, signed]);
+    expect(second.href).toBeNull();
   });
 
   it("reads again only while the contract changes on its own", () => {

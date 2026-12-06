@@ -1072,6 +1072,8 @@ const ptBR = {
           signedReady: "Com as duas assinaturas e o registro de autenticidade",
           signedFinishing: "Sendo guardado: as duas partes assinaram",
           signedCancelled: "Não existe: o contrato foi cancelado antes das assinaturas",
+          signedCancelledAfterSigning:
+            "Indisponível para download: contrato cancelado (guardado apenas como registro interno)",
           signedPending: "Fica disponível quando as duas partes assinarem",
         },
       },
@@ -1182,7 +1184,7 @@ const ptBR = {
           slotTakenDetail:
             "outro contrato de {students}, para os mesmos dias e trechos, foi concluído antes. As duas partes foram avisadas.",
           slotTakenNote:
-            "As duas assinaturas aconteceram, então o PDF assinado fica guardado como registro, mesmo com o contrato cancelado.",
+            "As duas assinaturas aconteceram, então o PDF assinado fica guardado como registro interno, sem download pela API, mesmo com o contrato cancelado.",
           cancelled: "Contrato cancelado",
           cancelledRefused: "a assinatura foi bloqueada na Autentique e a outra parte foi avisada",
           cancelledExpired:
