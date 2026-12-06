@@ -97,7 +97,7 @@ A página SHALL mostrar:
 - **Alunos e trajetos:** "{n} aluno(s) · fotos dos dados do aceite: não mudam se o cadastro mudar"; por aluno, o nome, "{escola} · {turno}", o embarque e os dias e horários, no formato do design D11;
 - **Resumo:** valor total, parcelas, vencimento e período;
 - **Partes:** responsável com "Ver cliente" e motorista com "Ver motorista";
-- **Documentos:** "Contrato (PDF)" e "Contrato assinado (PDF)", cada um com "Abrir" em nova aba quando existe e, quando não existe, o porquê ("Sendo gerado agora", "Não foi gerado", "Fica disponível quando as duas partes assinarem", "Sendo guardado: as duas partes assinaram", "Não existe: o contrato foi cancelado antes das assinaturas").
+- **Documentos:** "Contrato (PDF)" e "Contrato assinado (PDF)", cada um com "Abrir" em nova aba quando existe (exceto contratos `CANCELLED`, cujo PDF assinado não é baixável pela API) e, quando não existe ou está indisponível, o porquê ("Sendo gerado agora", "Não foi gerado", "Fica disponível quando as duas partes assinarem", "Sendo guardado: as duas partes assinaram", "Não existe: o contrato foi cancelado antes das assinaturas", "Indisponível para download: contrato cancelado (guardado apenas como registro interno)").
 
 #### Scenario: Dias e horários
 
@@ -106,8 +106,13 @@ A página SHALL mostrar:
 
 #### Scenario: PDF assinado
 
-- **WHEN** o contrato tem `signedPdfSha256`
+- **WHEN** o contrato não está `CANCELLED` e tem `signedPdfSha256`
 - **THEN** "Contrato assinado (PDF)" diz "Com as duas assinaturas e o registro de autenticidade" e "Abrir" leva a `/api/admin/contracts/{token}/document/signed?v={signedPdfSha256}`
+
+#### Scenario: PDF assinado em contrato cancelado após assinaturas
+
+- **WHEN** o contrato está `CANCELLED` com `clientSignedAt` e `driverSignedAt` preenchidos (ex.: `SLOT_TAKEN` ou cancelamento da equipe após assinatura)
+- **THEN** "Contrato assinado (PDF)" não mostra "Abrir" e explica "Indisponível para download: contrato cancelado (guardado apenas como registro interno)"
 
 ### Requirement: Atualização sozinha
 
