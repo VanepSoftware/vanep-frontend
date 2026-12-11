@@ -130,7 +130,9 @@ function ContractList() {
           clearLabel={list.clearSearch}
           className="w-96"
         />
-        <FilterButton filters={filters} onOpen={() => setPanelOpen(true)} onClear={() => push(clearFilters(filters))} />
+        <div className="ml-auto">
+          <FilterButton filters={filters} onOpen={() => setPanelOpen(true)} onClear={() => push(clearFilters(filters))} />
+        </div>
       </div>
 
       <FilterChips filters={filters} onOpen={() => setPanelOpen(true)} onRemove={remove} />

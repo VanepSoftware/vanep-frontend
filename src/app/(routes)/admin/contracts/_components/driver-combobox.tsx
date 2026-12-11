@@ -22,7 +22,6 @@ type DriverComboboxProps = {
 export function DriverCombobox({ value, onChange }: DriverComboboxProps) {
   const inputId = useId();
   const listId = useId();
-  const hintId = useId();
   const [text, setText] = useState(value?.name ?? "");
   const [term, setTerm] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +83,6 @@ export function DriverCombobox({ value, onChange }: DriverComboboxProps) {
               aria-expanded={showList}
               aria-controls={listId}
               aria-autocomplete="list"
-              aria-describedby={hintId}
               aria-activedescendant={showList && options.length > 0 ? `${listId}-${active}` : undefined}
               autoComplete="off"
               value={text}
@@ -128,9 +126,6 @@ export function DriverCombobox({ value, onChange }: DriverComboboxProps) {
           <ResultList listId={listId} state={state.status} options={options} active={active} term={term} onChoose={choose} />
         </PopoverContent>
       </Popover>
-      <p id={hintId} className="mt-2 text-[13px] text-muted-foreground">
-        {texts.driverHint}
-      </p>
     </div>
   );
 }

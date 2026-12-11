@@ -950,6 +950,7 @@ const ptBR = {
         title: "Filtros",
         close: "Fechar filtros",
         status: "Status",
+        statusPlaceholder: "Todos os status",
         groups: {
           inProgress: "Em andamento",
           signed: "Assinados",
@@ -957,7 +958,6 @@ const ptBR = {
         },
         driver: "Motorista",
         driverPlaceholder: "Todos os motoristas",
-        driverHint: "Digite o nome para escolher na lista.",
         driverResults: "Motoristas encontrados",
         removeDriver: "Tirar motorista",
         driverSearching: "Buscando motoristas…",

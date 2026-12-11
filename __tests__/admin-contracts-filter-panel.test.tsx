@@ -19,6 +19,11 @@ function renderPanel(applied: ContractFilters = EMPTY_FILTERS) {
 }
 
 const isChecked = (element: HTMLElement) => (element as HTMLInputElement).checked;
+const isSelected = (element: HTMLElement) => element.getAttribute("aria-selected") === "true";
+
+/** Abre o select de Status. */
+const openStatus = () => fireEvent.click(screen.getByRole("button", { name: /^Status/ }));
+const status = (name: string | RegExp) => screen.getByRole("option", { name });
 const valueOf = (element: HTMLElement) => (element as HTMLInputElement).value;
 
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
@@ -37,17 +42,26 @@ describe("FilterPanel", () => {
   it("opens with the applied filters and the shortcut count", () => {
     renderPanel({ ...EMPTY_FILTERS, needsAction: true, updated: "7d" });
     const dialog = screen.getByRole("dialog", { name: /Filtros/ });
-    expect(isChecked(within(dialog).getByRole("checkbox", { name: /Precisam de ação/ }))).toBe(true);
-    expect(within(dialog).getByText("5")).toBeTruthy();
+    expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(dialog).getByRole("button", { name: "Status Precisam de ação" })).toBeTruthy();
     expect(isChecked(within(dialog).getByRole("radio", { name: "Últimos 7 dias" }))).toBe(true);
-    expect(within(dialog).getByText("Em andamento")).toBeTruthy();
-    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(16);
+
+    openStatus();
+    const listbox = screen.getByRole("listbox", { name: "Status" });
+    expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
+    expect(isSelected(status(/Precisam de ação/))).toBe(true);
+    expect(within(status(/Precisam de ação/)).getByText("5")).toBeTruthy();
+    expect(within(listbox).getByRole("group", { name: "Em andamento" })).toBeTruthy();
+    expect(within(listbox).getAllByRole("option")).toHaveLength(16);
   });
 
   it("applies the draft once, back on the first page", () => {
     const { onApply } = renderPanel({ ...EMPTY_FILTERS, q: "ana", page: 3 });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Assinado" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Aguardando responsável" }));
+    openStatus();
+    fireEvent.click(status("Assinado"));
+    fireEvent.keyDown(status("Aguardando responsável"), { key: " " });
+    expect(isSelected(status("Assinado"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Status Aguardando responsável +1" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Hoje" }));
     expect(onApply).not.toHaveBeenCalled();
     apply();
@@ -68,15 +82,18 @@ describe("FilterPanel", () => {
       driver: { token: "d1", name: "Fernanda Dias" },
     });
     expect(valueOf(screen.getByRole("combobox", { name: "Motorista" }))).toBe("Fernanda Dias");
+    expect(screen.getByRole("button", { name: "Status Em vigor" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Limpar tudo" }));
-    expect(isChecked(screen.getByRole("checkbox", { name: "Em vigor" }))).toBe(false);
+    expect(screen.getByRole("button", { name: "Status Todos os status" })).toBeTruthy();
     expect(valueOf(screen.getByRole("combobox", { name: "Motorista" }))).toBe("");
     expect(onApply).not.toHaveBeenCalled();
   });
 
   it("closes from the X without applying", () => {
     const { onApply, onOpenChange } = renderPanel();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Cancelado" }));
+    openStatus();
+    fireEvent.click(status("Cancelado"));
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Fechar filtros" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onApply).not.toHaveBeenCalled();

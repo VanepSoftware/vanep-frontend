@@ -3,17 +3,11 @@
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
-import {
-  type ContractFilters,
-  UPDATED_RANGES,
-  activeFilterCount,
-  clearFilters,
-  toggleSituation,
-} from "@/lib/admin/contracts/filters";
-import { SITUATION_GROUPS, situationLabel } from "@/lib/admin/contracts/situation";
+import { type ContractFilters, UPDATED_RANGES, activeFilterCount, clearFilters } from "@/lib/admin/contracts/filters";
 import { t } from "@/lib/l10n";
 
 import { DriverCombobox } from "./driver-combobox";
+import { StatusSelect } from "./status-select";
 
 const texts = t("admin").contracts.filters;
 
@@ -73,30 +67,7 @@ function PanelBody({
       </header>
 
       <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-foreground">{texts.status}</legend>
-          <CheckOption
-            label={texts.needsAction}
-            count={needsActionCount}
-            checked={draft.needsAction}
-            onChange={() => setDraft({ ...draft, needsAction: !draft.needsAction })}
-          />
-          {SITUATION_GROUPS.map(({ group, situations }) => (
-            <div key={group} className="mt-3">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                {texts.groups[group]}
-              </p>
-              {situations.map((situation) => (
-                <CheckOption
-                  key={situation}
-                  label={situationLabel(situation)}
-                  checked={draft.situations.includes(situation)}
-                  onChange={() => setDraft(toggleSituation(draft, situation))}
-                />
-              ))}
-            </div>
-          ))}
-        </fieldset>
+        <StatusSelect draft={draft} needsActionCount={needsActionCount} onChange={setDraft} />
 
         <DriverCombobox value={draft.driver} onChange={(driver) => setDraft({ ...draft, driver })} />
 
@@ -134,26 +105,6 @@ function PanelBody({
         </button>
       </footer>
     </>
-  );
-}
-
-function CheckOption({
-  label,
-  count,
-  checked,
-  onChange,
-}: {
-  label: string;
-  count?: number | null;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-3 py-2 text-sm text-foreground">
-      <input type="checkbox" checked={checked} onChange={onChange} className="h-4.5 w-4.5 accent-brand" />
-      <span className="flex-1">{label}</span>
-      {count != null && count > 0 && <CountBadge count={count} />}
-    </label>
   );
 }
 
