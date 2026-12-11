@@ -1,9 +1,7 @@
 /**
- * Contrato das rotas de contratos da API (VAN-31, VAN-32 e VAN-125). Os nomes
- * seguem o `ContractResponseDTO` do back um a um, para a tela nunca traduzir campo.
- *
- * Os campos marcados "VAN-125 (back)" ainda não saem da API: são opcionais até
- * a change do back entrar, e a tela funciona sem eles.
+ * Contrato das rotas de contratos da API (VAN-31, VAN-32 e VAN-125, change
+ * `contract-listings` do back). Os nomes seguem o `ContractResponseDTO` do back
+ * um a um, para a tela nunca traduzir campo.
  */
 import type { IsoDate, IsoDateTime } from "@/lib/admin/driver-compliance/types";
 import type { SpringPage } from "@/lib/admin/spring-page";
@@ -119,35 +117,35 @@ export type ContractDocument = {
   pdfSha256: string | null;
   /** O momento do aceite da proposta. */
   generatedAt: IsoDateTime;
-  /** VAN-125 (back), só para `show_contract`. */
-  failedAt?: IsoDateTime | null;
-  /** VAN-125 (back), só para `show_contract`. */
-  failureCode?: ContractDocumentFailureCode | null;
+  /** Só para `show_contract`; senão `null`. */
+  failedAt: IsoDateTime | null;
+  /** Só para `show_contract`; senão `null`. */
+  failureCode: ContractDocumentFailureCode | null;
 };
 
 export type ContractSignature = {
   status: SignatureStatus;
+  /** Há job de envio ou documento na Autentique; continua `true` depois de `SEND_FAILED`. */
+  sendRequested: boolean;
   sentAt: IsoDateTime | null;
   clientSignedAt: IsoDateTime | null;
   driverSignedAt: IsoDateTime | null;
+  /** Quando o PDF assinado foi guardado e a vaga conferida. */
+  finishedAt: IsoDateTime | null;
   /** O prazo de quem está na vez; `null` fora de `AWAITING_CLIENT` e `AWAITING_DRIVER`. */
   deadlineAt: IsoDateTime | null;
   signedPdfSha256: string | null;
   sendFailureCode: SignatureSendFailureCode | null;
+  /** Só para `show_contract`; senão `null`. */
+  deliveryFailedAt: IsoDateTime | null;
+  /** Só para `show_contract`; senão `null`. */
+  documentMissingAt: IsoDateTime | null;
   cancelReason: ContractCancelReason | null;
+  /** Só para `show_contract`; senão `null`. */
+  cancelledAt: IsoDateTime | null;
   refusalReason: ContractRefusalReason | null;
-  /** O texto do "Outro" na recusa; só a equipe recebe. */
+  /** O texto do "Outro" na recusa; só para `show_contract`. */
   refusalNote: string | null;
-  /** VAN-125 (back): há envio na fila ou documento na Autentique. */
-  sendRequested?: boolean | null;
-  /** VAN-125 (back), só para `show_contract`. */
-  deliveryFailedAt?: IsoDateTime | null;
-  /** VAN-125 (back), só para `show_contract`. */
-  documentMissingAt?: IsoDateTime | null;
-  /** VAN-125 (back), só para `show_contract`. */
-  cancelledAt?: IsoDateTime | null;
-  /** VAN-125 (back): quando o PDF assinado foi guardado e a vaga conferida. */
-  finishedAt?: IsoDateTime | null;
 };
 
 export type Contract = {
@@ -159,6 +157,8 @@ export type Contract = {
   driverName: string;
   vehicleToken: string | null;
   status: ContractStatus;
+  /** O status da lista, pela mesma regra do filtro `situation`. */
+  situation: ContractSituation;
   startsOn: IsoDate;
   endsOn: IsoDate;
   /** Valores em reais, como o `BigDecimal` do back serializa (número). */
@@ -172,9 +172,8 @@ export type Contract = {
   document: ContractDocument | null;
   /** `null` no contrato criado pela equipe, sem documento. */
   signature: ContractSignature | null;
-  /** VAN-125 (back): o status da lista, pela mesma regra do filtro. */
-  situation?: ContractSituation | null;
   createdAt: IsoDateTime;
+  /** A última atividade: o maior entre o contrato e o documento. */
   updatedAt: IsoDateTime;
 };
 
