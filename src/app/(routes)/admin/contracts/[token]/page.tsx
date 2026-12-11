@@ -61,9 +61,9 @@ export default function ContractPage() {
           <ItemsSection contract={contract} />
         </div>
         <div className="space-y-6">
-          <SummarySection contract={contract} />
-          <PartiesSection contract={contract} />
           <DocumentsSection contract={contract} now={now} />
+          <PartiesSection contract={contract} />
+          <SummarySection contract={contract} />
         </div>
       </div>
     </div>
