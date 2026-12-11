@@ -58,12 +58,11 @@ describe("computeSituation", () => {
 });
 
 describe("situationOf", () => {
-  it("prefers the API value", () => {
+  it("uses the API value", () => {
     expect(situationOf(contract({ situation: "SEND_FAILED" }))).toBe("SEND_FAILED");
   });
 
-  it("computes it when the API sends nothing or a value the front does not know", () => {
-    expect(situationOf(contract({ situation: null }))).toBe("AWAITING_CLIENT");
+  it("computes it only when the API sends a value the front does not know", () => {
     const unknown = contract({ situation: "SOMETHING_NEW" as ContractSituation });
     expect(situationOf(unknown)).toBe("AWAITING_CLIENT");
   });

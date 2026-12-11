@@ -5,6 +5,7 @@ import type {
   ContractSignature,
   ScheduleSlot,
 } from "@/lib/admin/contracts/types";
+import { computeSituation } from "@/lib/admin/contracts/situation";
 
 /** O "agora" das telas do canvas: 04/12/2026 às 14:20 em São Paulo. */
 export const NOW = new Date("2026-12-04T17:20:00Z");
@@ -47,30 +48,43 @@ export function contractDocument(overrides: Partial<ContractDocument> = {}): Con
     templateVersion: 3,
     pdfSha256: "pdf-sha",
     generatedAt: "2026-12-03T17:31:00Z",
+    failedAt: null,
+    failureCode: null,
     ...overrides,
   };
 }
 
 /** Enviado e aguardando o responsável, com o prazo de 48 h. */
+/**
+ * O `sendRequested` segue o status, como no back: só `NOT_SENT` fica sem envio
+ * pedido (o `SEND_FAILED` mantém o job gravado). Cada tela pode trocar.
+ */
 export function contractSignature(overrides: Partial<ContractSignature> = {}): ContractSignature {
-  return {
+  const signature: ContractSignature = {
     status: "AWAITING_CLIENT",
+    sendRequested: true,
     sentAt: "2026-12-03T17:32:00Z",
     clientSignedAt: null,
     driverSignedAt: null,
+    finishedAt: null,
     deadlineAt: "2026-12-05T17:32:00Z",
     signedPdfSha256: null,
     sendFailureCode: null,
+    deliveryFailedAt: null,
+    documentMissingAt: null,
     cancelReason: null,
+    cancelledAt: null,
     refusalReason: null,
     refusalNote: null,
     ...overrides,
   };
+  return { ...signature, sendRequested: overrides.sendRequested ?? signature.status !== "NOT_SENT" };
 }
 
 /** Um contrato aguardando o responsável; cada tela troca o que precisa. */
+/** O `situation` sai pela regra do back (`computeSituation`), a não ser que a tela o troque. */
 export function contract(overrides: Partial<Contract> = {}): Contract {
-  return {
+  const base: Contract = {
     token: "6937879e-2b1f-4c5a-9d3e-7f8a1b2c3d4e",
     clientDriverToken: "link1",
     clientToken: "cli1",
@@ -91,8 +105,10 @@ export function contract(overrides: Partial<Contract> = {}): Contract {
     signature: contractSignature(),
     createdAt: "2026-12-03T17:31:00Z",
     updatedAt: "2026-12-03T19:40:00Z",
+    situation: "AWAITING_CLIENT",
     ...overrides,
   };
+  return { ...base, situation: overrides.situation ?? computeSituation(base) };
 }
 
 /** O status do contrato depois da assinatura, com a assinatura `SIGNED`. */

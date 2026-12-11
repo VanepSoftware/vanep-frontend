@@ -36,8 +36,8 @@ export function isContractSituation(value: unknown): value is ContractSituation 
 }
 
 /**
- * O status pela regra do design D3, a mesma do filtro `situation` do back.
- * Fallback até a API mandar o `situation` (VAN-125, item 2 do D2).
+ * O status pela regra do design D3, a mesma do `ContractSituation.deriveFrom`
+ * do back. Só vale quando a API manda um `situation` que o front não conhece.
  */
 export function computeSituation(contract: Contract): ContractSituation {
   if (contract.status !== "AWAITING_SIGNATURES") return contract.status;
@@ -66,7 +66,7 @@ export function computeSituation(contract: Contract): ContractSituation {
   }
 }
 
-/** O status de uma linha: o da API quando o front o conhece, senão o calculado. */
+/** O status de uma linha: o da API, ou o calculado se o front não conhece o valor. */
 export function situationOf(contract: Contract): ContractSituation {
   return isContractSituation(contract.situation) ? contract.situation : computeSituation(contract);
 }
