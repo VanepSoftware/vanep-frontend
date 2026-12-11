@@ -1,6 +1,6 @@
 ## Purpose
 
-Liga o painel às rotas de contratos da API sem expor o token da sessão, e fixa o contrato de tipos que a tela lê, com os campos que o back ainda vai mandar como opcionais (design D1 e D2).
+Liga o painel às rotas de contratos da API sem expor o token da sessão, e fixa o contrato de tipos que a tela lê, campo a campo como o `ContractResponseDTO` do back (design D1 e D2).
 
 ## ADDED Requirements
 
@@ -44,14 +44,19 @@ O proxy da lista SHALL repassar só `documentStatus`, `situation`, `needsAction`
 - **WHEN** a lista pede `?q=&foo=bar`
 - **THEN** o proxy chama `/api/contracts`, sem parâmetros
 
-### Requirement: Campos da VAN-125 opcionais
+### Requirement: Campos da VAN-125 como o back manda
 
-Os tipos SHALL ter `situation`, `signature.sendRequested`, `signature.deliveryFailedAt`, `signature.documentMissingAt`, `signature.cancelledAt`, `signature.finishedAt`, `document.failedAt` e `document.failureCode` como opcionais. A tela SHALL funcionar com cada um ausente, como diz o design D2.
+Os tipos SHALL ter `situation` e `signature.sendRequested` obrigatórios, e `signature.deliveryFailedAt`, `signature.documentMissingAt`, `signature.cancelledAt`, `signature.finishedAt`, `document.failedAt` e `document.failureCode` obrigatórios e anuláveis, como o DTO do back (design D2). O status da linha SHALL ser o `situation` da API; a regra do D3 no front SHALL valer só para um valor que o front não conhece.
 
-#### Scenario: Contrato sem os campos novos
+#### Scenario: Status da API
 
-- **WHEN** a API devolve um contrato `AWAITING_CLIENT` sem `situation` nem `deliveryFailedAt`
-- **THEN** a lista mostra "Aguardando responsável", calculado pela regra do D3, e a página não mostra a faixa de e-mail não entregue
+- **WHEN** a API devolve um contrato com `situation` `SEND_FAILED`
+- **THEN** a lista mostra "Falha no envio"
+
+#### Scenario: Diagnóstico mascarado
+
+- **WHEN** a API devolve um contrato `AWAITING_CLIENT` com `deliveryFailedAt` `null`, para quem não tem `show_contract`
+- **THEN** a página não mostra a faixa de e-mail não entregue
 
 ### Requirement: Página do Spring nas duas listas
 

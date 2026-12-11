@@ -48,7 +48,7 @@ A busca SHALL procurar por responsável, motorista ou nº do contrato, 300 ms de
 
 ### Requirement: Painel de filtros
 
-"Filtrar" SHALL abrir um painel lateral com Status (o atalho "Precisam de ação", com o contador, e os 15 status nos grupos do design D3, vários marcáveis), Motorista (busca ao digitar, até 8 nomes) e Atualizado (Qualquer data, Hoje, Últimos 7 dias, Últimos 30 dias). O painel SHALL trabalhar num rascunho: só "Aplicar filtros" muda a URL, uma consulta por aplicação. "Limpar tudo" SHALL zerar o rascunho sem aplicar.
+"Filtrar", no fim da barra da busca, à direita, SHALL abrir um painel lateral com Status (um select que abre a lista e deixa marcar vários: o atalho "Precisam de ação", com o contador, e os 15 status nos grupos do design D3; fechado, mostra o primeiro marcado e "+N", ou "Todos os status"), Motorista (busca ao digitar, até 8 nomes) e Atualizado (Qualquer data, Hoje, Últimos 7 dias, Últimos 30 dias). O painel SHALL trabalhar num rascunho: só "Aplicar filtros" muda a URL, uma consulta por aplicação. "Limpar tudo" SHALL zerar o rascunho sem aplicar.
 
 #### Scenario: Marcar e aplicar
 

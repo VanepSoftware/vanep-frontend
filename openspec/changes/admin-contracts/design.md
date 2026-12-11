@@ -21,21 +21,21 @@ A motivação, o escopo e as fases estão no `proposal.md`. Os requisitos estão
 - **Cobertura:** o `vitest` exige 85% em `src/**/*.ts`. As páginas `.tsx` ficam fora da conta, por isso a lógica precisa morar em `.ts`.
 - **Permissões:** a sessão do NextAuth só traz `userType`; as permissões do usuário não chegam ao front.
 
-### A API (vanep-api-java, pilha `VAN-32/*`, conferida no commit `[7/7]`)
+### A API (vanep-api-java: pilha `VAN-32/*` e a change `contract-listings`, pilha `VAN-125/*`)
 
 - **`GET /api/contracts`:**
   - pede `list_contracts`;
-  - é paginado (`Pageable`), com o filtro opcional `documentStatus=PENDING|READY|FAILED`;
+  - é paginado (`Pageable`), com os filtros do D2;
   - cada linha é o `ContractResponseDTO` completo, com os itens, o `document` e a `signature` no mesmo lote.
-- **`GET /api/contracts/{token}`:** pede `show_contract`. O `refusalNote` só vem para quem tem `show_contract`.
+- **`GET /api/contracts/{token}`:** pede `show_contract` (ou ser parte do contrato). Na lista, no `GET`, no `PATCH` e no `restore`, os campos de diagnóstico e o `refusalNote` só vêm para quem tem `show_contract`.
 - **`ContractResponseDTO`:**
   - partes: `clientToken`, `clientName`, `driverToken`, `driverName`;
-  - `status`;
+  - `status` e `situation` (D3);
   - termos: `startsOn`, `endsOn`, `totalAmount`, `installments`, `installmentAmount`, `lastInstallmentAmount`, `dueDay`;
   - `items[]`: aluno, escola, embarque e `slots[]`, cada um com `weekday`, `leg` `OUTBOUND|RETURN`, `shift` `MORNING|AFTERNOON|NIGHT` e `pickupTime`;
-  - `document`: `status`, `templateType`, `templateVersion`, `pdfSha256` (só em `READY`) e `generatedAt` (o aceite);
-  - `signature` (`null` sem documento): `status`, `sentAt`, `clientSignedAt`, `driverSignedAt`, `deadlineAt`, `signedPdfSha256`, `sendFailureCode`, `cancelReason`, `refusalReason` e `refusalNote`;
-  - `createdAt` e `updatedAt`.
+  - `document`: `status`, `templateType`, `templateVersion`, `pdfSha256` (só em `READY`), `generatedAt` (o aceite), `failedAt` e `failureCode`;
+  - `signature` (`null` sem documento): `status`, `sendRequested`, `sentAt`, `clientSignedAt`, `driverSignedAt`, `finishedAt`, `deadlineAt`, `signedPdfSha256`, `sendFailureCode`, `deliveryFailedAt`, `documentMissingAt`, `cancelReason`, `cancelledAt`, `refusalReason` e `refusalNote`;
+  - `createdAt` e `updatedAt`: a última atividade, o maior entre o contrato e o documento (`contract_document.updated_at`, que anda a cada passo do documento e da assinatura, mas não na varredura sem novidade).
 - **`signature.status`** (`SignatureStatus.deriveFrom`):
   - `CANCELLED` com o contrato `CANCELLED`;
   - `SIGNED` com qualquer status que não seja `AWAITING_SIGNATURES`;
@@ -59,7 +59,7 @@ A motivação, o escopo e as fases estão no `proposal.md`. Os requisitos estão
     - 404 `contract.document.not_found`.
   - `GET /{token}/document[?v=]` e `GET /{token}/document/signed[?v=]`: o segundo responde 409 `contract.signature.not_signed` sem arquivo assinado ou quando o contrato está `CANCELLED` (em `CANCELLED`, `signature.signedPdfSha256` vem `null`, mesmo quando os arquivos foram guardados como registro interno em `SLOT_TAKEN`).
 - **Busca de motoristas:** `GET /api/drivers/compliance?view=ALL&q=&size=` aceita `q` e o `Pageable` e pede `review_documents` ou `approve_driver`. Hoje só o cargo `ADMIN` vê contratos, e ele tem as duas.
-- **Colunas do documento** que existem no banco mas não saem na resposta: `failed_at`, `failure_code`, `signature_delivery_failed_at`, `signature_document_missing_at`, `cancelled_at`, `signature_finished_at` e o `isSendingRequested()` (job de envio ou documento na Autentique).
+- **`signature.sendRequested`** é o `isSendingRequested()`: há job de envio ou documento na Autentique. Fica `true` depois de uma falha no envio, porque o job fica gravado.
 
 ## Goals / Non-Goals
 
@@ -67,7 +67,7 @@ A motivação, o escopo e as fases estão no `proposal.md`. Os requisitos estão
 
 - As 37 telas do canvas, com dados reais da API, no padrão de código das telas de motoristas.
 - A regra de cada tela num módulo puro e testado. A página só lê o que ele devolve.
-- O front pronto antes do back: com o back novo, só saem os fallbacks marcados.
+- O front pronto antes do back e, com a change `contract-listings` do back, ligado ao contrato dela sem fallback.
 
 **Non-Goals**
 
@@ -97,18 +97,20 @@ Cada função recebe o contrato e o "agora" (`now: Date`) quando o resultado dep
 
 Os componentes ficam em `src/app/(routes)/admin/contracts/**/_components/` e não decidem nada: chamam as funções acima e desenham.
 
-### D2. O contrato com a API: o que já existe e o que falta
+### D2. O contrato com a API
 
-A tela usa o que existe hoje. O que falta entra numa change do back:
+O back entrega tudo na change `contract-listings` (vanep-api-java, branches `VAN-125/1-activity-situation-and-fields` e `VAN-125/2-admin-contract-filters`). O front lê os nomes do back um a um:
 
-| # | O que falta | Sem ele, o front… |
+| # | O que o back manda | O front usa em |
 |---|---|---|
-| 1 | Filtros em `GET /api/contracts`: `situation` (repetível; os valores entre si com OU), `needsAction=true` (com OU junto do `situation`), `q`, `driver`, `updatedFrom` (instante ISO) e `sort=updatedAt,asc\|desc`. Todos opcionais e combinados com E | manda os parâmetros mesmo assim; a API ignora o que não conhece, e a lista volta sem filtro. A busca, o painel, "Precisam de ação" e o contador não funcionam |
-| 2 | `situation` em cada contrato, pela mesma regra do filtro (D3) | calcula o status pela regra do D3 (`situationOf`, fallback marcado) |
-| 3 | `signature.deliveryFailedAt`, `documentMissingAt` e `cancelledAt` (só para `show_contract`) | não mostra o e-mail não entregue nem o documento sumido, e escreve o cancelamento sem a hora |
-| 4 | `document.failedAt` e `failureCode` (só para `show_contract`) | escreve a falha do documento sem quando nem por quê |
-| 5 | `signature.sendRequested`: `isSendingRequested()` | trata todo `NOT_SENT` como "não enviado" (com botão); o 409 `send_in_progress` explica se a pessoa clicar |
-| 6 | `signature.finishedAt` (opcional) | escreve "PDF assinado guardado e vaga confirmada" sem a hora |
+| 1 | Filtros em `GET /api/contracts`: `situation` (repetível; os valores entre si com OU), `needsAction=true` (com OU junto do `situation`), `q` (nome do responsável ou do motorista sem acento, ou começo do nº), `driver` (o `token` do motorista), `updatedFrom` (instante ISO) e `sort=updatedAt,asc\|desc`. Todos opcionais e combinados com E; o `totalElements` conta com os mesmos filtros | a lista, a busca, o painel, "Precisam de ação" e o contador |
+| 2 | `situation` em cada contrato, pela mesma regra do filtro (D3) | a coluna Status, a faixa e os passos |
+| 3 | `signature.deliveryFailedAt`, `documentMissingAt` e `cancelledAt` (só para `show_contract`, senão `null`) | o e-mail não entregue, o documento sumido e a hora do cancelamento |
+| 4 | `document.failedAt` e `failureCode` (só para `show_contract`, senão `null`) | quando e por que o documento falhou |
+| 5 | `signature.sendRequested` | "Enviando" contra "Não enviado", e o "Excluir" bloqueado |
+| 6 | `signature.finishedAt` | a hora do PDF assinado guardado |
+
+Os tipos (`types.ts`) têm cada campo como o DTO: obrigatório, e `| null` onde o back pode mandar `null`.
 
 A assinatura desligada não ganha campo: o aviso vem do 409 `contract.signature.disabled` (D16).
 
@@ -116,7 +118,7 @@ A busca de motoristas não muda: só o cargo `ADMIN` vê contratos, e ele tem `r
 
 ### D3. Um status por contrato (`situation`)
 
-O status de uma linha é o `contract.situation` da API. Enquanto o back não manda esse campo, o front calcula pela regra abaixo, nesta ordem (`situationOf`). A mesma regra filtra no back, então a coluna e o filtro nunca discordam.
+O status de uma linha é o `contract.situation` da API (`situationOf`). O back usa a mesma regra no filtro, então a coluna e o filtro nunca discordam. A regra abaixo, nesta ordem, também mora no front (`computeSituation`): só vale se a API mandar um valor que o front ainda não conhece.
 
 | Condição | `situation` | Rótulo | Tom |
 |---|---|---|---|
@@ -205,7 +207,6 @@ O `ContractActionCountProvider` segue o desenho do `DriverReviewCountsProvider`:
 
 O número aparece no item "Contratos" do menu (`AdminNav`) e na opção "Precisam de ação" do painel. O provider entra no `layout.tsx`, ao lado do de motoristas.
 
-> **Por que o número pode errar até o back entrar:** sem o filtro `needsAction` (D2 item 1), o `totalElements` volta com todos os contratos. É a quebra aceita até a change do back.
 
 ### D8. A página do contrato e a atualização sozinha
 
@@ -267,7 +268,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
   - "falta menos de 1 h";
   - "prazo vencido" depois do prazo (a varredura do back ainda não passou).
 - **À direita do título "Assinatura":** "Começa em {startsOn}" quando o contrato está assinado, e "Até {endsOn}" quando está em vigor ou suspenso.
-- **Sem `cancelledAt`** (D2 item 3), as frases de cancelamento saem sem a hora. Sem `finishedAt`, o passo 5 sai sem a hora.
+- **Com `cancelledAt` ou `finishedAt` em `null`** (sem `show_contract`, ou um contrato antigo), a frase sai sem a hora.
 - **Os nomes** vêm completos (`clientName`, `driverName`). O texto nunca usa pronome com gênero ("ela", "dele"): a API não guarda gênero.
 
 ### D11. Formatos
@@ -307,13 +308,13 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 |---|---|
 | `AWAITING_SIGNATURES` com documento | Cancelar contrato ("Avisa as partes e bloqueia a assinatura", ou "Avisa as partes" antes do envio); Excluir contrato |
 | `AWAITING_SIGNATURES` sem documento | Marcar como assinado ("Assinado fora da Vanep"); Cancelar contrato; Excluir contrato |
-| `SIGNED` | Colocar em vigor ("Começa antes da data de início"); Cancelar contrato ("Avisa as partes"); Excluir (bloqueado: "Cancele antes") |
+| `SIGNED` | Colocar em vigor ("Libera o contrato para a rota a partir do início"); Cancelar contrato ("Avisa as partes"); Excluir (bloqueado: "Cancele antes") |
 | `ACTIVE` | Suspender contrato ("Pausa o contrato até ser reativado"); Encerrar contrato ("Fim combinado do período"); Rescindir contrato ("Fim antes do período"); Excluir (bloqueado) |
 | `SUSPENDED` | Reativar contrato; Encerrar; Rescindir; Excluir (bloqueado) |
 | `CANCELLED`, `ENDED`, `TERMINATED` e `SUPERSEDED` | Excluir contrato |
 
 - **Assinado:** o back aceita `SIGNED` → `CANCELLED` (`ContractTransitionPolicy`), então o menu oferece "Cancelar contrato", e "Excluir" pede o cancelamento antes. "Encerre ou rescinda antes" vale só em vigor e suspenso, que são os status que aceitam encerrar e rescindir (decisão do dono em 05/12/2026).
-- **Excluir num contrato `AWAITING_SIGNATURES`** fica liberado só antes do envio: sem `sentAt`, sem `sendRequested` e com o status de assinatura em `NOT_SENT` ou `SEND_FAILED`. Depois do envio, fica bloqueado com "Cancele antes: ele já foi enviado para assinatura". Sem o `sendRequested` (D2 item 5), um envio na fila parece "nunca enviado", e o 409 `cancel_first` aparece no diálogo.
+- **Excluir num contrato `AWAITING_SIGNATURES`** fica liberado só antes de pedir o envio: sem `sentAt`, sem `sendRequested` e com o status de assinatura em `NOT_SENT`. É a mesma regra do back, que responde 409 `cancel_first` com o envio pedido. Com `sentAt`, fica bloqueado com "Cancele antes: ele já foi enviado para assinatura". Com o envio só pedido (na fila, ou `SEND_FAILED`, em que o `sendRequested` continua `true`), fica bloqueado com "Cancele antes: o envio para assinatura já foi pedido".
 - **A ação principal fica na faixa (D9), não no cabeçalho.** O cabeçalho só tem "Mais ações". É o mesmo desenho do canvas.
 - **Confirmações:** toda ação que muda o contrato confirma antes. As exceções são "Gerar documento de novo", que não avisa ninguém, e "Copiar".
 
@@ -323,7 +324,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 | Cancelar um assinado | Cancelar este contrato? | As duas partes serão notificadas. Esta ação não pode ser desfeita: para contratar novamente, a família precisa fazer uma nova solicitação. | Cancelar contrato (danger) |
 | Excluir | Excluir este contrato? | O contrato deixa de aparecer nas listas e na busca. Os documentos continuam armazenados, e a exclusão pode ser desfeita logo em seguida. | Excluir contrato (danger) |
 | Enviar | Enviar para assinatura? | As partes recebem o e-mail do serviço de assinatura, e o prazo de 48 h do responsável começa agora. | Enviar para assinatura (brand) |
-| Colocar em vigor | Colocar este contrato em vigor? | O contrato passa a valer antes da data de início. | Colocar em vigor (brand) |
+| Colocar em vigor | Colocar este contrato em vigor? | O contrato passa a valer e entra na rota a partir de {startsOn}. Embaixo, um card amarelo com o ícone de alerta, "Ação provisória": a ação vai deixar de existir; existe porque o back ainda não põe o contrato assinado em vigor sozinho na data de início (job da fase 8, `contract-lifecycle`). | Colocar em vigor (brand) |
 | Reativar | Reativar este contrato? | O contrato volta a valer. | Reativar (brand) |
 | Suspender | Suspender este contrato? | O contrato fica pausado até ser reativado. | Suspender (danger) |
 | Encerrar | Encerrar este contrato? | Fim combinado do período. Não pode ser desfeito. | Encerrar (danger) |
@@ -380,7 +381,7 @@ O estado vale até a página ser recarregada.
 ### D17. Componentes
 
 - **"Mais ações":** `DropdownMenu` do `radix-ui`, com teclado, foco e `role="menu"` prontos. Um item bloqueado fica `disabled` e mostra o motivo na descrição.
-- **Painel de filtros:** `Dialog` do `radix-ui`, como folha lateral à direita (`max-w-md`, altura toda), com o título "Filtros", o número de filtros e o X. O rodapé tem "Limpar tudo" e "Aplicar filtros".
+- **Painel de filtros:** `Dialog` do `radix-ui`, como folha lateral à direita (`max-w-md`, altura toda), com o título "Filtros", o número de filtros e o X. O rodapé tem "Limpar tudo" e "Aplicar filtros". O Status é um select (`Popover` com `listbox` `aria-multiselectable`), não uma lista de checkboxes. O botão "Filtrar" fica no fim da barra, à direita, e a busca à esquerda.
 - **Motorista:** um `Popover` com a lista, aberto pelo campo:
   - busca a partir de 2 letras, com 300 ms de espera;
   - mostra até 8 nomes;
@@ -404,8 +405,7 @@ Todos os textos ficam em `src/messages/pt-BR.ts`, em `admin.contracts` (lista, f
 
 ## Risks / Trade-offs
 
-- **[A lista quebra até o back entrar]** → Sem os filtros, a API ignora os parâmetros. A lista mostra tudo, e o contador mostra o total de contratos. É a quebra aceita pelo dono. O D2 diz o que cada item destrava.
-- **[A regra do status duplicada no front]** → O `situationOf` existe só como fallback até o `situation` vir da API. Depois, ele vale só quando a API não manda o campo, e os testes garantem a mesma tabela do back.
+- **[A regra do status duplicada no front]** → O `computeSituation` só vale quando a API manda um `situation` que o front não conhece. Os testes garantem a mesma tabela do `ContractSituation.deriveFrom` do back.
 - **[E-mail não entregue atribuído à parte errada]** → A dedução do D9 erra se a Autentique reenviar o e-mail ao responsável depois de ele assinar. Isso não acontece no fluxo atual. Se acontecer, o back passa a dizer a parte.
 - **[Ações que a pessoa não pode fazer]** → Sem as permissões na sessão, o menu mostra ações que podem dar 403. Hoje só o `ADMIN` entra no painel, e ele tem todas.
 - **[Polling]** → A cada 5 s, só nos estados que mudam sozinhos, e para com a aba escondida. A leitura é um `GET` do contrato, já usado pelo app.

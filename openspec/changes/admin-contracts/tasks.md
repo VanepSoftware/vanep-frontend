@@ -16,7 +16,7 @@ Cada fase é uma branch empilhada na anterior (proposal, "Branches empilhadas").
 
 ## 1. Contrato da API (branch: `feat(VAN-125)/fase1-api-proxy`)
 
-- [ ] 1.1 Tipos em `src/lib/admin/contracts/types.ts`, com os campos do D2 opcionais
+- [ ] 1.1 Tipos em `src/lib/admin/contracts/types.ts`, campo a campo como o `ContractResponseDTO` do back (D2)
 - [ ] 1.2 `src/lib/admin/spring-page.ts` (`SpringPage`, `parseSpringPage`) e a fila de motoristas passando a usá-lo
 - [ ] 1.3 URLs em `src/lib/admin/contracts/urls.ts`
 - [ ] 1.4 Proxies em `src/app/api/admin/contracts/` (lista, contrato, restore, os dois PDFs, os dois retries)

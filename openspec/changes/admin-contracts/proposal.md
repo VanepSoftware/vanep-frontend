@@ -4,7 +4,7 @@ Na VAN-31, o PDF do contrato passou a ser gerado por um job, e esse job pode fal
 
 Esta change cria a parte de contratos do painel (`/admin/contracts`), no padrão das telas de motoristas da VAN-86, e antecipa a parte de contratos da VAN-27. A issue no Genwork é a **VAN-125**.
 
-O front inteiro sai agora, contra o contrato da API descrito no `design.md`. O back ainda vai ganhar os filtros e alguns campos (D2). Até lá, esses campos ficam opcionais nos tipos e a tela funciona sem eles. Os fallbacks estão marcados e saem quando o back entrar. Pode quebrar enquanto o back não tem as rotas: a lista com filtro, por exemplo, depende dos filtros novos.
+O front saiu antes do back, contra o contrato da API descrito no `design.md`. O back entregou os filtros e os campos novos na change `contract-listings` (D2), e o front lê esse contrato sem fallback.
 
 A referência de design é o canvas "Telas Front Vanep" (https://claude.ai/artifact/Y1eyyqGkDtUGATPeMxfSnn), versão `1796508117-a461`, com 37 telas:
 
@@ -40,13 +40,13 @@ Onde o canvas e o back discordam, vale o back. Onde o canvas e o `design.md` dis
   - mudar o status (colocar em vigor, suspender, reativar, encerrar, rescindir, marcar como assinado).
 - **Menu lateral:** "Contratos", com o contador de "Precisam de ação".
 - **Proxies** em `src/app/api/admin/contracts/`: lista, contrato, restore, os dois PDFs e as duas rotas de retry.
-- **O que o back ainda precisa** (D2): os filtros da lista, o `situation` e os campos novos de `signature` e `document`.
+- **O contrato com o back** (D2): os filtros da lista, o `situation` e os campos novos de `signature` e `document`, da change `contract-listings`.
 
 ### Branches empilhadas
 
 - A primeira é a branch da spec, `feat(VAN-125)/spec-admin-contracts`, criada da `main` e só com esta change do openspec.
 - Cada fase `feat(VAN-125)/fase<n>-<nome>` nasce da branch anterior, e o PR dela aponta a anterior como base.
-- A pilha entra na `main` depois da change do back.
+- A pilha entra na `main` depois da change `contract-listings` do back.
 
 ```
 main ─ spec ─ fase1 ─ fase2 ─ fase3 ─ fase4 ─ fase5
@@ -90,7 +90,7 @@ Nenhuma.
   - `src/messages/pt-BR.ts`;
   - `src/lib/admin/api-problem.ts`, com os códigos `contract.*`;
   - `src/lib/admin/driver-compliance/queue.ts`, que passa a usar o leitor de página compartilhado.
-- **API** (vanep-api-java): consome as rotas de contratos da VAN-31 e da VAN-32 e depende dos itens do D2, a entrar numa change do back.
+- **API** (vanep-api-java): consome as rotas de contratos da VAN-31 e da VAN-32 e os filtros e campos do D2, da change `contract-listings`.
 - **Fora do escopo:**
   - o histórico de eventos (`contract_event`) e o financeiro, que ficam na VAN-27;
   - o alerta automático de documento com falha, que é a VAN-126;

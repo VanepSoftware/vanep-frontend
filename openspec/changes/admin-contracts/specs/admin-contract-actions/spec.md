@@ -13,6 +13,11 @@ O que a equipe faz num contrato pelo painel: o menu "Mais ações", cancelar, ex
 - **WHEN** a pessoa abre "Mais ações" num contrato `AWAITING_CLIENT`
 - **THEN** o menu tem "Copiar nº do contrato", "Cancelar contrato" ("Avisa as partes e bloqueia a assinatura") e "Excluir contrato" desabilitado ("Cancele antes: ele já foi enviado para assinatura")
 
+#### Scenario: Falha no envio
+
+- **WHEN** a pessoa abre "Mais ações" num contrato `SEND_FAILED`, com `sendRequested` verdadeiro
+- **THEN** "Excluir contrato" aparece desabilitado ("Cancele antes: o envio para assinatura já foi pedido")
+
 #### Scenario: Assinado
 
 - **WHEN** a pessoa abre "Mais ações" num contrato `SIGNED`
