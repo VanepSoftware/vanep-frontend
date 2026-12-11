@@ -1,5 +1,6 @@
 import { ApiErrorCodes, type ApiProblem } from "@/lib/admin/api-problem";
-import { t } from "@/lib/l10n";
+import { formatDate } from "@/lib/admin/driver-compliance/format";
+import { interpolate, t } from "@/lib/l10n";
 
 import { contractProblemMessage } from "./messages";
 import { situationOf } from "./situation";
@@ -46,25 +47,30 @@ function item(action: MenuAction, description: string, disabled = false): MenuIt
   return { action, label: texts.items[action], description, disabled };
 }
 
-/**
- * "Excluir" num contrato aguardando assinaturas só vale antes do envio (o back
- * responde 409 `cancel_first` depois). Sem o `sendRequested`, um envio na fila
- * parece "nunca enviado", e o 409 aparece no diálogo.
- */
+/** Já foi para a Autentique: tem `sentAt` ou uma parte na vez. */
 function sentForSignature(contract: Contract): boolean {
   const signature = contract.signature;
   if (!signature) return false;
-  if (signature.sentAt || signature.sendRequested) return true;
+  if (signature.sentAt) return true;
   return signature.status !== "NOT_SENT" && signature.status !== "SEND_FAILED";
+}
+
+/**
+ * O envio foi pedido: na fila, enviado ou com falha (o back mantém o
+ * `sendRequested` depois de `SEND_FAILED`). É a regra do 409 `cancel_first`
+ * no `DELETE`.
+ */
+function sendRequested(contract: Contract): boolean {
+  return sentForSignature(contract) || contract.signature?.sendRequested === true;
 }
 
 function deleteItem(contract: Contract): MenuItem {
   const descriptions = texts.descriptions;
   switch (contract.status) {
     case "AWAITING_SIGNATURES":
-      return sentForSignature(contract)
-        ? item("delete", descriptions.deleteAfterSend, true)
-        : item("delete", descriptions.delete);
+      if (sentForSignature(contract)) return item("delete", descriptions.deleteAfterSend, true);
+      if (sendRequested(contract)) return item("delete", descriptions.deleteAfterSendRequest, true);
+      return item("delete", descriptions.delete);
     case "SIGNED":
       return item("delete", descriptions.deleteSigned, true);
     case "ACTIVE":
@@ -80,7 +86,7 @@ export function contractMenu(contract: Contract): MenuItem[] {
   const descriptions = texts.descriptions;
   switch (contract.status) {
     case "AWAITING_SIGNATURES": {
-      const cancel = item("cancel", sentForSignature(contract) ? descriptions.cancelSigning : descriptions.cancel);
+      const cancel = item("cancel", sendRequested(contract) ? descriptions.cancelSigning : descriptions.cancel);
       return contract.document
         ? [cancel, deleteItem(contract)]
         : [item("markSigned", descriptions.markSigned), cancel, deleteItem(contract)];
@@ -111,6 +117,8 @@ export type Confirmation = {
   body: string;
   confirmLabel: string;
   tone: "danger" | "brand";
+  /** O aviso amarelo do diálogo; `null` sem aviso. */
+  warning: { title: string; body: string } | null;
 };
 
 const DANGER = new Set<ConfirmedAction>(["cancel", "delete", "suspend", "end", "terminate"]);
@@ -119,7 +127,15 @@ const DANGER = new Set<ConfirmedAction>(["cancel", "delete", "suspend", "end", "
 export function confirmationFor(action: ConfirmedAction, contract: Contract): Confirmation {
   const key = action === "cancel" && contract.status === "SIGNED" ? "cancelSigned" : action;
   const text = texts.confirm[key];
-  return { title: text.title, body: text.body, confirmLabel: text.confirm, tone: DANGER.has(action) ? "danger" : "brand" };
+  const body = interpolate(text.body, { startsOn: formatDate(contract.startsOn) });
+  return {
+    title: text.title,
+    body,
+    confirmLabel: text.confirm,
+    tone: DANGER.has(action) ? "danger" : "brand",
+    // Colocar em vigor é provisório: existe até o job de ativação na data de início (fase 8 do back).
+    warning: action === "activate" ? texts.confirm.activateWarning : null,
+  };
 }
 
 export type ActionRequest = { url: string; init: RequestInit };

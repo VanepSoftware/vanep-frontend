@@ -1243,10 +1243,11 @@ const ptBR = {
           cancel: "Avisa as partes",
           delete: "Sai das listas e da busca; dá para desfazer logo em seguida",
           deleteAfterSend: "Cancele antes: ele já foi enviado para assinatura",
+          deleteAfterSendRequest: "Cancele antes: o envio para assinatura já foi pedido",
           deleteSigned: "Cancele antes",
           deleteActive: "Encerre ou rescinda antes",
           markSigned: "Assinado fora da Vanep",
-          activate: "Começa antes da data de início",
+          activate: "Libera o contrato para a rota a partir do início",
           suspend: "Pausa o contrato até ser reativado",
           reactivate: "O contrato volta a valer",
           end: "Fim combinado do período",
@@ -1284,8 +1285,12 @@ const ptBR = {
           },
           activate: {
             title: "Colocar este contrato em vigor?",
-            body: "O contrato passa a valer antes da data de início.",
+            body: "O contrato passa a valer e entra na rota a partir de {startsOn}.",
             confirm: "Colocar em vigor",
+          },
+          activateWarning: {
+            title: "Ação provisória",
+            body: "Esta ação vai deixar de existir. Hoje ela existe porque o contrato assinado ainda não entra em vigor sozinho na data de início: sem alguém colocar em vigor, ele fica como Assinado e nunca entra na rota. Quando a virada automática chegar, o painel deixa de oferecer esta ação.",
           },
           reactivate: {
             title: "Reativar este contrato?",

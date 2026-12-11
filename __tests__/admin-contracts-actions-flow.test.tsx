@@ -77,6 +77,18 @@ describe("contract actions", () => {
     expect(screen.queryByText("Suspender este contrato?")).toBeNull();
   });
 
+  it("warns that putting in force is provisional", () => {
+    setup("activate", signedContract());
+    expect(screen.getByText("O contrato passa a valer e entra na rota a partir de 01/02/2027.")).toBeTruthy();
+    expect(screen.getByText("Ação provisória")).toBeTruthy();
+    expect(screen.getByText(/Esta ação vai deixar de existir/)).toBeTruthy();
+  });
+
+  it("shows no warning in the other confirmations", () => {
+    setup("suspend", signedContract({ status: "ACTIVE" }));
+    expect(screen.queryByText("Ação provisória")).toBeNull();
+  });
+
   it("leaves only Fechar when both parties already signed", async () => {
     const { callbacks } = setup(
       "cancel",

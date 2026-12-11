@@ -39,17 +39,21 @@ describe("contractMenu", () => {
     ]);
   });
 
-  it("lets delete a contract never sent, and treats a queued send as sent", () => {
+  it("lets delete only a contract whose send was never asked for, like the 409 cancel_first", () => {
     expect(menuOf(contract({ signature: notSent }))).toEqual([
       ["Cancelar contrato", "Avisa as partes", false],
       ["Excluir contrato", "Sai das listas e da busca; dá para desfazer logo em seguida", false],
     ]);
-    expect(contractMenu(contract({ signature: { ...notSent, sendRequested: true } }))[1].disabled).toBe(true);
     expect(contractMenu(contract({ signature: null, document: contractDocument({ status: "FAILED" }) }))[1].disabled).toBe(
       false,
     );
+    const requested = ["Excluir contrato", "Cancele antes: o envio para assinatura já foi pedido", true];
+    expect(menuOf(contract({ signature: { ...notSent, sendRequested: true } }))[1]).toEqual(requested);
     const failed = contractSignature({ status: "SEND_FAILED", sentAt: null });
-    expect(contractMenu(contract({ signature: failed }))[1].disabled).toBe(false);
+    expect(menuOf(contract({ signature: failed }))).toEqual([
+      ["Cancelar contrato", "Avisa as partes e bloqueia a assinatura", false],
+      requested,
+    ]);
   });
 
   it("offers marking as signed only for a contract made by the team", () => {
@@ -62,7 +66,7 @@ describe("contractMenu", () => {
 
   it("offers activating or cancelling a signed contract", () => {
     expect(menuOf(signedContract())).toEqual([
-      ["Colocar em vigor", "Começa antes da data de início", false],
+      ["Colocar em vigor", "Libera o contrato para a rota a partir do início", false],
       ["Cancelar contrato", "Avisa as partes", false],
       ["Excluir contrato", "Cancele antes", true],
     ]);
@@ -105,6 +109,12 @@ describe("confirmations and requests", () => {
     });
     expect(confirmationFor("suspend", contract()).tone).toBe("danger");
     expect(confirmationFor("reactivate", contract()).confirmLabel).toBe("Reativar");
+    expect(confirmationFor("activate", signedContract()).body).toBe(
+      "O contrato passa a valer e entra na rota a partir de 01/02/2027.",
+    );
+    expect(confirmationFor("activate", signedContract()).warning).toMatchObject({ title: "Ação provisória" });
+    expect(confirmationFor("activate", signedContract()).warning?.body).toContain("vai deixar de existir");
+    expect(confirmationFor("suspend", contract()).warning).toBeNull();
   });
 
   it("calls the right route for each action", () => {

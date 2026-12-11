@@ -109,6 +109,7 @@ export function useContractActions(contract: Contract, callbacks: ContractAction
         title={confirmation.title}
         description={confirmation.body}
         tone={confirmation.tone}
+        warning={confirmation.warning}
         confirmLabel={dialog.mode === "retry" ? texts.confirm.retry : confirmation.confirmLabel}
         cancelLabel={dialog.mode === "closeOnly" ? texts.confirm.close : texts.confirm.back}
         confirmHidden={dialog.mode === "closeOnly"}
