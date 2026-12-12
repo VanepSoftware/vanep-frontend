@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/server/api", () => ({
-  proxyApiRequest: vi.fn(async () => NextResponse.json({ ok: true })),
-  proxyMultipartUpload: vi.fn(async () => new NextResponse(null, { status: 201 })),
-  proxyBinaryDownload: vi.fn(async () => new NextResponse(null, { status: 200 })),
-}));
+vi.mock("@/lib/server/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/api")>();
+  return {
+    ...actual,
+    proxyApiRequest: vi.fn(async () => NextResponse.json({ ok: true })),
+    proxyMultipartUpload: vi.fn(async () => new NextResponse(null, { status: 201 })),
+    proxyBinaryDownload: vi.fn(async () => new NextResponse(null, { status: 200 })),
+  };
+});
 
 import { GET as listClients } from "@/app/api/admin/clients/route";
 import {
@@ -107,7 +111,7 @@ describe("admin clients routes", () => {
     expect((forwarded.get("file") as File).name).toBe("foto.png");
   });
 
-  it("rejects an upload with no file", async () => {
+  it("rejects an upload with no file using media.file.required ProblemDetail", async () => {
     const req = new NextRequest("http://localhost:3000/api/admin/clients/tok-1/photo", {
       method: "POST",
       body: new FormData(),
@@ -116,6 +120,14 @@ describe("admin clients routes", () => {
     const res = await uploadClientPhoto(req, { params: Promise.resolve({ token: "tok-1" }) });
 
     expect(res.status).toBe(400);
+    expect(res.headers.get("Content-Type")).toBe("application/problem+json");
+    expect(await res.json()).toEqual({
+      type: "about:blank",
+      title: "Bad Request",
+      status: 400,
+      detail: "Envie um arquivo de imagem.",
+      code: "media.file.required",
+    });
     expect(uploadMock).not.toHaveBeenCalled();
   });
 });

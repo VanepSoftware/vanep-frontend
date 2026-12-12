@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { problemMessage } from "@/lib/admin/api-problem";
+import { ApiProblemError, fetchJson, isAbortError } from "@/lib/admin/fetch-json";
+
 type Snapshot<T> = {
   key: string;
   data: T | null;
   error: string | null;
 };
-
-async function requestJson<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`status ${response.status}`);
-  return response.json() as Promise<T>;
-}
 
 export function useAdminQuery<T>(url: string, errorMessage: string) {
   const [revision, setRevision] = useState(0);
@@ -29,13 +26,17 @@ export function useAdminQuery<T>(url: string, errorMessage: string) {
   useEffect(() => {
     const controller = new AbortController();
     controllerRef.current = controller;
-    void requestJson<T>(url, controller.signal).then(
+    void fetchJson<T>(url, { signal: controller.signal }).then(
       (data) => {
         if (!controller.signal.aborted) setSnapshot({ key, data, error: null });
       },
-      () => {
-        if (!controller.signal.aborted) {
-          setSnapshot({ key, data: null, error: errorMessage });
+      (error: unknown) => {
+        if (!controller.signal.aborted && !isAbortError(error)) {
+          const message =
+            error instanceof ApiProblemError
+              ? problemMessage(error.problem, undefined, errorMessage)
+              : errorMessage;
+          setSnapshot({ key, data: null, error: message });
         }
       },
     );

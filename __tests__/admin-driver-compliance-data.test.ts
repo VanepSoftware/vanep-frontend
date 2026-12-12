@@ -21,7 +21,16 @@ const required = (kind: Parameters<typeof dataFields>[0], requirement: Parameter
     .map((spec) => spec.name);
 
 function problem(overrides: Partial<ApiProblem>): ApiProblem {
-  return { status: 400, code: null, detail: null, field: null, errors: [], blockers: [], ...overrides };
+  return {
+    status: 400,
+    code: null,
+    detail: null,
+    field: null,
+    errors: [],
+    blockers: [],
+    retryAfter: null,
+    ...overrides,
+  };
 }
 
 describe("dataFields", () => {
@@ -200,9 +209,9 @@ describe("problemFieldErrors", () => {
         field: "category",
         detail: "A categoria da CNH deve ser D, E, AD ou AE.",
         errors: [
-          { field: "category", message: "A categoria da CNH deve ser D, E, AD ou AE." },
-          { field: "issuingState", message: "UF emissora inválida." },
-          { field: null, message: "Sem campo." },
+          { field: "category", code: null, message: "A categoria da CNH deve ser D, E, AD ou AE." },
+          { field: "issuingState", code: null, message: "UF emissora inválida." },
+          { field: null, code: null, message: "Sem campo." },
         ],
       }),
       cnh,

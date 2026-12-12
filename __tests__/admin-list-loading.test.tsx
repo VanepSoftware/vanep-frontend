@@ -257,7 +257,15 @@ describe.each([
     const fetchMock = vi.fn((url: string, options?: RequestInit) => {
       if (options?.method) {
         if (outcome === "network") return Promise.reject(new Error("offline"));
-        return Promise.resolve(new Response(null, { status: outcome === "success" ? 204 : outcome === "conflict" ? 409 : 500 }));
+        if (outcome === "conflict") {
+          return Promise.resolve(
+            new Response(JSON.stringify({ code: "role_permission.name.duplicate" }), {
+              status: 409,
+              headers: { "Content-Type": "application/problem+json" },
+            }),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: outcome === "success" ? 204 : 500 }));
       }
       if (url === "/api/admin/permissions") return Promise.resolve(json(["READ", "WRITE"]));
       return Promise.resolve(json(page([record])));
@@ -319,12 +327,19 @@ it.each([true, false])("shows client details with optional fields: %s", async (c
 
 it("preserves client editing and reports validation and API failures", async () => {
   const m = messages.clients;
-  let outcome: number | "network" = 500;
+  let outcome: { status: number; code?: string } | "network" = { status: 500 };
   const fetchMock = vi.fn((url: string, options?: RequestInit) => {
     if (options?.method === "PATCH") {
       expect(url).toBe("/api/admin/clients/example%2Ftoken");
       if (outcome === "network") return Promise.reject(new Error("offline"));
-      return Promise.resolve(new Response(null, { status: outcome }));
+      return Promise.resolve(
+        outcome.code
+          ? new Response(JSON.stringify({ code: outcome.code }), {
+              status: outcome.status,
+              headers: { "Content-Type": "application/problem+json" },
+            })
+          : new Response(null, { status: outcome.status }),
+      );
     }
     return Promise.resolve(json(page([record])));
   });
@@ -340,13 +355,19 @@ it("preserves client editing and reports validation and API failures", async () 
   fireEvent.change(screen.getByLabelText(m.nameLabel), { target: { value: "Nome editado" } });
   fireEvent.change(screen.getByLabelText(m.emailLabel), { target: { value: "editado@example.test" } });
   fireEvent.click(screen.getByLabelText(m.activeLabel));
-  for (const [status, message] of [[409, m.editConflict], [403, m.editForbidden], [404, m.editNotFound], [500, m.editError], ["network", m.editError]] as const) {
-    outcome = status;
+  for (const [nextOutcome, message] of [
+    [{ status: 409, code: "client.email.duplicate" }, m.editConflict],
+    [{ status: 403, code: "auth.forbidden" }, m.editForbidden],
+    [{ status: 404, code: "client.not_found" }, m.editNotFound],
+    [{ status: 500 }, m.editError],
+    ["network", m.editError],
+  ] as const) {
+    outcome = nextOutcome;
     fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
     await screen.findByText(message);
     await waitFor(() => expect((screen.getByRole("button", { name: m.save }) as HTMLButtonElement).disabled).toBe(false));
   }
-  outcome = 204;
+  outcome = { status: 204 };
   fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(JSON.parse(fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")![1]!.body as string)).toEqual({ name: "Nome editado", email: "editado@example.test", rating: 4, active: false });
@@ -357,13 +378,20 @@ it("preserves client editing and reports validation and API failures", async () 
 
 it("preserves photo validation, upload errors and successful refresh", async () => {
   const m = messages.clients;
-  let outcome: number | "network" = 500;
+  let outcome: { status: number; code?: string } | "network" = { status: 500 };
   const fetchMock = vi.fn((url: string, options?: RequestInit) => {
     if (options?.method === "POST") {
       expect(url).toBe("/api/admin/clients/example%2Ftoken/photo");
       expect((options.body as FormData).get("file")).toBeTruthy();
       if (outcome === "network") return Promise.reject(new Error("offline"));
-      return Promise.resolve(new Response(null, { status: outcome }));
+      return Promise.resolve(
+        outcome.code
+          ? new Response(JSON.stringify({ code: outcome.code }), {
+              status: outcome.status,
+              headers: { "Content-Type": "application/problem+json" },
+            })
+          : new Response(null, { status: outcome.status }),
+      );
     }
     return Promise.resolve(json(page([record])));
   });
@@ -377,13 +405,20 @@ it("preserves photo validation, upload errors and successful refresh", async () 
   fireEvent.change(input, { target: { files: [new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" })] } });
   await screen.findByText(m.photoTooLarge);
   const file = new File(["example bytes"], "example.png", { type: "image/png" });
-  for (const [status, message] of [[400, m.photoInvalidType], [413, m.photoTooLarge], [403, m.editForbidden], [404, m.editNotFound], [500, m.photoUploadError], ["network", m.photoUploadError]] as const) {
-    outcome = status;
+  for (const [nextOutcome, message] of [
+    [{ status: 400, code: "media.mime.not_allowed" }, m.photoInvalidType],
+    [{ status: 413, code: "media.file.too_large" }, m.photoTooLarge],
+    [{ status: 403, code: "auth.forbidden" }, m.editForbidden],
+    [{ status: 404, code: "client.not_found" }, m.editNotFound],
+    [{ status: 500 }, m.photoUploadError],
+    ["network", m.photoUploadError],
+  ] as const) {
+    outcome = nextOutcome;
     fireEvent.change(input, { target: { files: [file] } });
     await screen.findByText(message);
     await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false));
   }
-  outcome = 204;
+  outcome = { status: 204 };
   fireEvent.change(input, { target: { files: [file] } });
   await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false));
   expect(screen.queryByRole("alert")).toBeNull();

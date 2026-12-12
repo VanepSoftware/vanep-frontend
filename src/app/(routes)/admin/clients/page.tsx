@@ -12,6 +12,12 @@ import {
   type ClientEditForm,
 } from "@/lib/admin/client-patch";
 import { CLIENT_PHOTO_ACCEPT, validateClientPhoto } from "@/lib/admin/client-photo";
+import {
+  clientDeleteErrorMessage,
+  clientEditErrorMessage,
+  clientPhotoErrorMessage,
+} from "@/lib/admin/clients/error-messages";
+import { ApiProblemError, fetchJson } from "@/lib/admin/fetch-json";
 import { t } from "@/lib/l10n";
 import { useAdminQuery } from "@/lib/admin/use-admin-query";
 
@@ -190,21 +196,6 @@ export default function AdminClientsPage() {
     setPhotoError(null);
   }
 
-  function errorFor(status: number): string {
-    if (status === 409) return messages.editConflict;
-    if (status === 403) return messages.editForbidden;
-    if (status === 404) return messages.editNotFound;
-    return messages.editError;
-  }
-
-  function photoErrorFor(status: number): string {
-    if (status === 400) return messages.photoInvalidType;
-    if (status === 413) return messages.photoTooLarge;
-    if (status === 403) return messages.editForbidden;
-    if (status === 404) return messages.editNotFound;
-    return messages.photoUploadError;
-  }
-
   async function uploadPhoto(file: File | null) {
     if (!file || !editTarget) return;
 
@@ -221,19 +212,19 @@ export default function AdminClientsPage() {
     try {
       const body = new FormData();
       body.set("file", file);
-      const res = await fetch(
-        `/api/admin/clients/${encodeURIComponent(editTarget.token)}/photo`,
-        { method: "POST", body },
-      );
-      if (!res.ok) {
-        setPhotoError(photoErrorFor(res.status));
-        return;
-      }
+      await fetchJson(`/api/admin/clients/${encodeURIComponent(editTarget.token)}/photo`, {
+        method: "POST",
+        body,
+      });
       setEditTarget({ ...editTarget, photo: `/api/clients/${editTarget.token}/photo` });
       setPhotoVersion((version) => version + 1);
       reload();
-    } catch {
-      setPhotoError(messages.photoUploadError);
+    } catch (caught) {
+      setPhotoError(
+        caught instanceof ApiProblemError
+          ? clientPhotoErrorMessage(caught.problem)
+          : messages.photoUploadError,
+      );
     } finally {
       setUploadingPhoto(false);
     }
@@ -259,20 +250,19 @@ export default function AdminClientsPage() {
     setSaving(true);
     setEditError(null);
     try {
-      const res = await fetch(`/api/admin/clients/${encodeURIComponent(editTarget.token)}`, {
+      await fetchJson(`/api/admin/clients/${encodeURIComponent(editTarget.token)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      if (!res.ok) {
-        setEditError(errorFor(res.status));
-        return;
-      }
       closeEdit();
       setViewTarget(null);
       reload();
-    } catch {
-      setEditError(messages.editError);
+    } catch (caught) {
+      setEditError(
+        caught instanceof ApiProblemError
+          ? clientEditErrorMessage(caught.problem)
+          : messages.editError,
+      );
     } finally {
       setSaving(false);
     }
@@ -282,15 +272,18 @@ export default function AdminClientsPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/admin/clients/${encodeURIComponent(deleteTarget.token)}`, {
+      await fetchJson(`/api/admin/clients/${encodeURIComponent(deleteTarget.token)}`, {
         method: "DELETE",
       });
-      if (!res.ok) throw new Error(`status ${res.status}`);
       setDeleteTarget(null);
       setViewTarget(null);
       reload();
-    } catch {
-      setError(messages.deleteError);
+    } catch (caught) {
+      setError(
+        caught instanceof ApiProblemError
+          ? clientDeleteErrorMessage(caught.problem)
+          : messages.deleteError,
+      );
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
