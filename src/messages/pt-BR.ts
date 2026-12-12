@@ -904,8 +904,8 @@ const ptBR = {
         },
         footer: {
           all: {
-            one: "1 contrato · a atualização mais recente primeiro",
-            other: "{count} contratos · a atualização mais recente primeiro",
+            one: "1 contrato",
+            other: "{count} contratos",
           },
           needsAction: {
             one: "1 contrato precisa da equipe · do mais antigo para o mais novo",
@@ -993,19 +993,20 @@ const ptBR = {
         period: "{from} a {to}",
       },
       schedule: {
-        weekdays: {
-          MONDAY: "seg",
-          TUESDAY: "ter",
-          WEDNESDAY: "qua",
-          THURSDAY: "qui",
-          FRIDAY: "sex",
-          SATURDAY: "sáb",
-          SUNDAY: "dom",
+        columns: {
+          day: "Dia",
+          outbound: "Ida",
+          return: "Volta",
         },
-        range: "{from} a {to}",
-        legs: {
-          OUTBOUND: "ida {times}",
-          RETURN: "volta {times}",
+        none: "—",
+        weekdays: {
+          MONDAY: "Seg",
+          TUESDAY: "Ter",
+          WEDNESDAY: "Qua",
+          THURSDAY: "Qui",
+          FRIDAY: "Sex",
+          SATURDAY: "Sáb",
+          SUNDAY: "Dom",
         },
         shifts: {
           MORNING: "manhã",

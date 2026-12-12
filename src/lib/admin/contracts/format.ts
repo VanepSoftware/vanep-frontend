@@ -35,17 +35,13 @@ const WEEKDAYS: readonly Weekday[] = [
   "SATURDAY",
   "SUNDAY",
 ];
-const LEGS: readonly RouteLeg[] = ["OUTBOUND", "RETURN"];
+const WEEKEND: readonly Weekday[] = ["SATURDAY", "SUNDAY"];
 const SHIFTS: readonly OperationShift[] = ["MORNING", "AFTERNOON", "NIGHT"];
 
 /** "a", "a e b", "a, b e c". */
 export function joinList(items: readonly string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} ${messages.and} ${items[items.length - 1]}`;
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Sempre com centavos: "R$ 3.600,00". */
@@ -132,38 +128,33 @@ export function formatPickupAddress(item: ContractItem): string {
   return [street, place].filter(Boolean).join(" · ");
 }
 
-/** Os dias, de segunda a domingo: 3 ou mais seguidos viram faixa ("Seg a sex"), o resto lista. */
-export function formatWeekdays(weekdays: Iterable<Weekday>): string {
-  const present = new Set(weekdays);
-  const runs: Weekday[][] = [];
-  for (const day of WEEKDAYS) {
-    if (!present.has(day)) continue;
-    const last = runs[runs.length - 1];
-    const previous = WEEKDAYS[WEEKDAYS.indexOf(day) - 1];
-    if (last && last[last.length - 1] === previous) last.push(day);
-    else runs.push([day]);
-  }
-  const parts = runs.flatMap((run) =>
-    run.length >= 3
-      ? [interpolate(schedule.range, { from: schedule.weekdays[run[0]], to: schedule.weekdays[run[run.length - 1]] })]
-      : run.map((day) => schedule.weekdays[day]),
-  );
-  return capitalize(joinList(parts));
-}
-
 function hourOf(pickupTime: string): string {
   return pickupTime.slice(0, 5);
 }
 
-/** "Seg a sex · ida 06:40 · volta 12:30"; horas diferentes no mesmo trecho com " / ". */
-export function formatSchedule(slots: readonly ScheduleSlot[]): string {
-  if (slots.length === 0) return "";
-  const parts = [formatWeekdays(slots.map((slot) => slot.weekday))];
-  for (const leg of LEGS) {
-    const hours = [...new Set(slots.filter((slot) => slot.leg === leg).map((slot) => hourOf(slot.pickupTime)))].sort();
-    if (hours.length > 0) parts.push(interpolate(schedule.legs[leg], { times: hours.join(" / ") }));
-  }
-  return parts.join(" · ");
+export type ScheduleRow = {
+  weekday: Weekday;
+  day: string;
+  /** `null` quando o aluno não vai nesse trecho no dia. */
+  outbound: string | null;
+  return: string | null;
+};
+
+/**
+ * A tabela "Dia · Ida · Volta" do aluno: segunda a sexta sempre aparecem, sábado e
+ * domingo só com horário; horas diferentes no mesmo trecho saem com " / ".
+ */
+export function scheduleRows(slots: readonly ScheduleSlot[]): ScheduleRow[] {
+  if (slots.length === 0) return [];
+  return WEEKDAYS.flatMap((weekday) => {
+    const ofDay = slots.filter((slot) => slot.weekday === weekday);
+    if (ofDay.length === 0 && WEEKEND.includes(weekday)) return [];
+    const hoursOf = (leg: RouteLeg) => {
+      const hours = [...new Set(ofDay.filter((slot) => slot.leg === leg).map((slot) => hourOf(slot.pickupTime)))];
+      return hours.length > 0 ? hours.sort().join(" / ") : null;
+    };
+    return [{ weekday, day: schedule.weekdays[weekday], outbound: hoursOf("OUTBOUND"), return: hoursOf("RETURN") }];
+  });
 }
 
 /** "Colégio Delta · manhã" ou "Colégio Delta · manhã e tarde". */

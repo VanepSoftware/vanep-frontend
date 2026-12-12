@@ -8,13 +8,12 @@ import {
   formatPeriod,
   formatPickupAddress,
   formatRelativeUpdate,
-  formatSchedule,
   formatSchoolAndShifts,
   formatShortInstallments,
   formatShortMoney,
   formatTimeLeft,
-  formatWeekdays,
   joinList,
+  scheduleRows,
   shortContractNumber,
 } from "@/lib/admin/contracts/format";
 
@@ -102,21 +101,34 @@ describe("items", () => {
     ).toBe("Rua das Acácias · São Paulo");
   });
 
-  it("turns 3 or more days in a row into a range", () => {
-    expect(formatWeekdays(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"])).toBe("Seg a sex");
-    expect(formatWeekdays(["FRIDAY", "MONDAY", "WEDNESDAY"])).toBe("Seg, qua e sex");
-    expect(formatWeekdays(["MONDAY", "TUESDAY", "WEDNESDAY", "FRIDAY", "SATURDAY"])).toBe("Seg a qua, sex e sáb");
+  it("lists every weekday with the hour of each leg, even when they are all the same", () => {
+    expect(scheduleRows(contractItem().slots)).toEqual(
+      [
+        ["MONDAY", "Seg"],
+        ["TUESDAY", "Ter"],
+        ["WEDNESDAY", "Qua"],
+        ["THURSDAY", "Qui"],
+        ["FRIDAY", "Sex"],
+      ].map(([weekday, day]) => ({ weekday, day, outbound: "06:40", return: "12:30" })),
+    );
   });
 
-  it("shows the days and the hours of each leg", () => {
-    expect(formatSchedule(contractItem().slots)).toBe("Seg a sex · ida 06:40 · volta 12:30");
-    expect(
-      formatSchedule([
-        slot({ weekday: "MONDAY", leg: "OUTBOUND", pickupTime: "07:00:00" }),
-        slot({ weekday: "TUESDAY", leg: "OUTBOUND", pickupTime: "06:40" }),
-      ]),
-    ).toBe("Seg e ter · ida 06:40 / 07:00");
-    expect(formatSchedule([])).toBe("");
+  it("keeps weekdays without a ride and adds the weekend only when it has hours", () => {
+    const rows = scheduleRows([
+      slot({ weekday: "SATURDAY", leg: "RETURN", pickupTime: "12:00:00" }),
+      slot({ weekday: "MONDAY", leg: "OUTBOUND", pickupTime: "07:00:00" }),
+      slot({ weekday: "MONDAY", leg: "OUTBOUND", pickupTime: "06:40" }),
+    ]);
+
+    expect(rows.map((row) => [row.day, row.outbound, row.return])).toEqual([
+      ["Seg", "06:40 / 07:00", null],
+      ["Ter", null, null],
+      ["Qua", null, null],
+      ["Qui", null, null],
+      ["Sex", null, null],
+      ["Sáb", null, "12:00"],
+    ]);
+    expect(scheduleRows([])).toEqual([]);
   });
 
   it("shows the school and the shifts in order", () => {

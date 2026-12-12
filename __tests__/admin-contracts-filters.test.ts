@@ -183,7 +183,7 @@ describe("list texts", () => {
   });
 
   it("says the total and the order in the footer", () => {
-    expect(listFooter(EMPTY_FILTERS, 128)).toBe("128 contratos · a atualização mais recente primeiro");
+    expect(listFooter(EMPTY_FILTERS, 128)).toBe("128 contratos");
     expect(listFooter(filters({ needsAction: true }), 5)).toBe(
       "5 contratos precisam da equipe · do mais antigo para o mais novo",
     );
@@ -192,7 +192,7 @@ describe("list texts", () => {
     );
     expect(listFooter(filters({ q: "fernanda" }), 2)).toBe("2 contratos encontrados");
     expect(listFooter(filters({ q: "x", situations: ["SIGNED"] }), 2)).toBe(
-      "2 contratos · a atualização mais recente primeiro",
+      "2 contratos",
     );
   });
 
