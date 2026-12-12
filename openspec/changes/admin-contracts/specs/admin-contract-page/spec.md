@@ -94,15 +94,16 @@ A seção "Assinatura" SHALL mostrar "48 h para cada parte: o responsável conta
 
 A página SHALL mostrar:
 
-- **Alunos e trajetos:** "{n} aluno(s) · fotos dos dados do aceite: não mudam se o cadastro mudar"; por aluno, o nome, "{escola} · {turno}", o embarque e os dias e horários, no formato do design D11;
+- **Alunos e trajetos:** "{n} aluno(s) · fotos dos dados do aceite: não mudam se o cadastro mudar"; por aluno, o nome, "{escola} · {turno}", o embarque e a tabela "Dia · Ida · Volta" do design D11;
 - **Resumo:** valor total, parcelas, vencimento e período;
 - **Partes:** responsável com "Ver cliente" e motorista com "Ver motorista";
+- **Linhas:** uma linha fina SHALL separar cada aluno, cada item do Resumo, cada parte e cada documento;
 - **Documentos:** "Contrato (PDF)" e "Contrato assinado (PDF)", cada um com "Abrir" em nova aba quando existe (exceto contratos `CANCELLED`, cujo PDF assinado não é baixável pela API) e, quando não existe ou está indisponível, o porquê ("Sendo gerado agora", "Não foi gerado", "Fica disponível quando as duas partes assinarem", "Sendo guardado: as duas partes assinaram", "Não existe: o contrato foi cancelado antes das assinaturas", "Indisponível para download: contrato cancelado (guardado apenas como registro interno)").
 
 #### Scenario: Dias e horários
 
 - **WHEN** o aluno tem ida às 06:40 e volta às 12:30, de segunda a sexta, de manhã
-- **THEN** a linha diz "Colégio Delta · manhã" e "Seg a sex · ida 06:40 · volta 12:30"
+- **THEN** o aluno mostra "Colégio Delta · manhã" e a tabela com uma linha de "Seg" a "Sex", cada uma com "06:40" na ida e "12:30" na volta
 
 #### Scenario: PDF assinado
 

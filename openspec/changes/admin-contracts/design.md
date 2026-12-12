@@ -290,13 +290,10 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
   - embaixo, "04/12 · 14:02" (`formatShortDateTime`).
 - **Nº do contrato:** na lista, os 8 primeiros caracteres do token; na página, o token inteiro, com "Copiar" (`navigator.clipboard`).
 - **Embarque:** "{rua}, {número}{, complemento} · {bairro}, {cidade}". Uma parte vazia sai, com o separador dela.
-- **Dias e horários:**
-  - os dias de todos os horários, de segunda a domingo:
-    - 3 ou mais dias seguidos viram uma faixa ("Seg a sex");
-    - o resto vira uma lista ("Seg, qua e sex");
-  - depois, "ida {hora}" e "volta {hora}", na ordem ida, volta, sem os segundos;
-  - um trecho com horas diferentes em dias diferentes mostra as horas distintas, separadas por " / ";
-  - exemplo: "Seg a sex · ida 06:40 · volta 12:30".
+- **Dias e horários:** sempre uma tabela "Dia · Ida · Volta" por aluno, mesmo com o mesmo horário de segunda a sexta:
+  - segunda a sexta sempre têm linha; sábado e domingo, só quando têm horário;
+  - a hora sai sem os segundos, e um trecho sem horário no dia mostra "—";
+  - um trecho com horas diferentes no mesmo dia mostra as horas distintas, separadas por " / ".
 - **Escola e turno:** "{escola} · {turnos}", com os turnos dos horários na ordem manhã, tarde, noite, ligados por " e ".
 - **Datas e horas:** "02/12 às 14:31" para eventos deste ano, e "02/12/2025 às 14:31" para os de outro ano. Tudo no fuso de São Paulo.
 

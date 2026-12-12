@@ -100,7 +100,7 @@ Com só "Precisam de ação" aplicado (sem outro status), a lista SHALL pedir `s
 #### Scenario: Rodapé da lista inteira
 
 - **WHEN** a lista sem filtro tem 128 contratos
-- **THEN** o rodapé diz "128 contratos · a atualização mais recente primeiro" e "Página 1 de 7"
+- **THEN** o rodapé diz "128 contratos" e "Página 1 de 7"
 
 ### Requirement: Estados da lista
 
