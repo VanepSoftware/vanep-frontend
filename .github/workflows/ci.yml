@@ -1,83 +1,102 @@
 name: CI
 
+# Roda no PR. A main exige branch atualizada antes do merge (strict), então o
+# commit que chega na main tem exatamente o código que esta CI já testou, e a
+# Vercel publica a main sozinha: não há CI repetida no push.
+# Exceção: o PR do Dependabot que só mexe em package.json/package-lock.json pula
+# os testes; depois do merge, esse bump (e só ele) roda a CI completa na main.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
 
 concurrency:
-  group: ci-${{ github.head_ref || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
-  changes:
-    name: Detecta mudanças de código
+  # Um job só, no ubuntu-slim: cada job é cobrado arredondado para cima no minuto,
+  # e o slim custa 1/3 do ubuntu-latest por minuto. npm ci + lint + testes + build
+  # levam ~2–4 min num núcleo, longe do limite de 15 min do slim; em 2 núcleos a
+  # 3x o preço sairia mais caro. O nome é o do check obrigatório da main.
+  verify:
+    name: Audit · Lint · Test · Build
     runs-on: ubuntu-slim
-    outputs:
-      code: ${{ steps.final.outputs.code }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-
+      # Sem checkout: a lista de arquivos vem da API do PR.
       - name: Filtra caminhos
         id: filter
-        uses: dorny/paths-filter@v4
-        with:
-          # 'some-with-excludes': o arquivo entra se casar com algum padrao positivo
-          # e com nenhum negado. Sem isso os '!' viram apenas mais uma clausula OR
-          # e o filtro casaria com praticamente tudo.
-          predicate-quantifier: "some-with-excludes"
-          list-files: json
-          filters: |
-            code:
-              - '**'
-              - '!**/*.md'
-              - '!docs/**'
-
-      # Bump do Dependabot que so mexe em workflows (Actions) nao tem codigo
-      # para testar. Bump de pacotes de dependencias continua rodando a CI completa.
-      - name: Ignora bump do Dependabot sem codigo
-        id: final
         env:
-          CODE: ${{ steps.filter.outputs.code }}
-          FILES: ${{ steps.filter.outputs.code_files }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          code="$CODE"
-          if [ "$code" = "true" ] && [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
-            other="$(printf '%s' "$FILES" | jq -r '.[] | select((test("^\\.github/workflows/|^package(-lock)?\\.json$")) | not)')"
-            if [ -z "$other" ]; then code=false; fi
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # O push já filtra package*.json. Só roda se o PR mergeado era do
+            # Dependabot, o único caso em que a CI do PR pulou os testes.
+            author="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].user.login // ""' 2>/dev/null)" || author="dependabot[bot]"
+            echo "Autor do PR mergeado: ${author:-(nenhum)}"
+            if [ "$author" = "dependabot[bot]" ]; then code=true; else code=false; fi
+            echo "code=$code" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
 
-  verify:
-    name: Audit · Lint · Test · Build
-    needs: changes
-    runs-on: ubuntu-slim
-    steps:
-      - name: Docs-only PR — skip
-        if: needs.changes.outputs.code != 'true'
-        run: echo "No code changes — skipping CI"
+          # previous_filename entra junto: renomear src/ para docs/ ainda conta como código.
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          echo "Arquivos alterados:"
+          echo "${files:-(nenhum)}"
 
-      - if: needs.changes.outputs.code == 'true'
+          ignore='(\.md$|^docs/)'
+          # Bump do Dependabot que só mexe em workflows ou manifests de dependências
+          # pula os testes aqui (o push da main cobre o bump de pacotes).
+          if [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
+            ignore='(\.md$|^docs/|^\.github/workflows/|^package(-lock)?\.json$)'
+          fi
+          code_files="$(printf '%s\n' "$files" | grep -vE "$ignore" || true)"
+
+          if [ -n "$code_files" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sem código para testar — CI pulada."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.filter.outputs.code == 'true'
         uses: actions/checkout@v7
-      - if: needs.changes.outputs.code == 'true'
+      - if: steps.filter.outputs.code == 'true'
         uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      - if: needs.changes.outputs.code == 'true'
-        run: npm ci
-      - if: needs.changes.outputs.code == 'true'
+      # O npm ci já não roda o audit embutido: o passo de audit abaixo é o único.
+      - if: steps.filter.outputs.code == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.filter.outputs.code == 'true'
         run: npm audit --audit-level=high
-      - if: needs.changes.outputs.code == 'true'
+      - if: steps.filter.outputs.code == 'true'
         run: npm run lint
-      - if: needs.changes.outputs.code == 'true'
+      - if: steps.filter.outputs.code == 'true'
         run: npm run test:coverage
-      - if: needs.changes.outputs.code == 'true'
+      # Cache incremental do Next (recomendação oficial para CI): o build só
+      # recompila o que mudou desde o último cache.
+      - if: steps.filter.outputs.code == 'true'
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts', 'tsconfig.json', 'postcss.config.mjs') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - if: steps.filter.outputs.code == 'true'
         run: npm run build
