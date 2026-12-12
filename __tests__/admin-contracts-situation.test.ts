@@ -90,14 +90,19 @@ describe("situation labels and tones", () => {
   it.each<[ContractSituation, string]>([
     ["DOCUMENT_FAILED", "danger"],
     ["SEND_FAILED", "danger"],
+    ["GENERATING_DOCUMENT", "info"],
+    ["AWAITING_SEND", "info"],
+    ["AWAITING_SIGNATURES", "brand"],
     ["AWAITING_CLIENT", "brand"],
     ["AWAITING_DRIVER", "brand"],
     ["FINISHING", "brand"],
     ["SIGNED", "success"],
     ["ACTIVE", "success"],
     ["SUSPENDED", "warning"],
-    ["GENERATING_DOCUMENT", "neutral"],
+    ["ENDED", "neutral"],
+    ["TERMINATED", "neutral"],
     ["CANCELLED", "neutral"],
+    ["SUPERSEDED", "neutral"],
   ])("paints %s as %s", (situation, tone) => {
     expect(situationTone(situation)).toBe(tone);
   });

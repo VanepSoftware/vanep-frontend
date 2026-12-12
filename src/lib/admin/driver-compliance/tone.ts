@@ -4,6 +4,7 @@ import type { ComplianceState, DocumentStatus, DriverApprovalStatus } from "./ty
 export type ChipTone =
   | "neutral"
   | "brand"
+  | "info"
   | "success"
   | "warning"
   | "warningOutline"

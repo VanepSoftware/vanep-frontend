@@ -75,11 +75,16 @@ export function situationLabel(situation: ContractSituation): string {
   return labels[situation];
 }
 
+/** Uma cor por momento do contrato: os status do mesmo momento repetem a cor. */
 export function situationTone(situation: ContractSituation): ChipTone {
   switch (situation) {
     case "DOCUMENT_FAILED":
     case "SEND_FAILED":
       return "danger";
+    case "GENERATING_DOCUMENT":
+    case "AWAITING_SEND":
+      return "info";
+    case "AWAITING_SIGNATURES":
     case "AWAITING_CLIENT":
     case "AWAITING_DRIVER":
     case "FINISHING":
@@ -89,7 +94,10 @@ export function situationTone(situation: ContractSituation): ChipTone {
       return "success";
     case "SUSPENDED":
       return "warning";
-    default:
+    case "ENDED":
+    case "TERMINATED":
+    case "CANCELLED":
+    case "SUPERSEDED":
       return "neutral";
   }
 }
