@@ -19,7 +19,7 @@ jobs:
     name: Detecta mudanças de código
     runs-on: ubuntu-slim
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      code: ${{ steps.final.outputs.code }}
     steps:
       - uses: actions/checkout@v7
 
@@ -31,11 +31,29 @@ jobs:
           # e com nenhum negado. Sem isso os '!' viram apenas mais uma clausula OR
           # e o filtro casaria com praticamente tudo.
           predicate-quantifier: "some-with-excludes"
+          list-files: json
           filters: |
             code:
               - '**'
               - '!**/*.md'
               - '!docs/**'
+
+      # Bump do Dependabot que so mexe em workflows (Actions) nao tem codigo
+      # para testar. Bump de pacotes de dependencias continua rodando a CI completa.
+      - name: Ignora bump do Dependabot sem codigo
+        id: final
+        env:
+          CODE: ${{ steps.filter.outputs.code }}
+          FILES: ${{ steps.filter.outputs.code_files }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          code="$CODE"
+          if [ "$code" = "true" ] && [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
+            other="$(printf '%s' "$FILES" | jq -r '.[] | select((test("^\\.github/workflows/")) | not)')"
+            if [ -z "$other" ]; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
   verify:
     name: Audit · Lint · Test · Build
