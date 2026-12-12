@@ -129,14 +129,16 @@ O status de uma linha é o `contract.situation` da API (`situationOf`). O back u
 | contrato `SUSPENDED` | `SUSPENDED` | Suspenso | `warning` |
 | contrato `ACTIVE` | `ACTIVE` | Em vigor | `success` |
 | contrato `SIGNED` | `SIGNED` | Assinado | `success` |
-| sem `document` | `AWAITING_SIGNATURES` | Aguardando assinaturas | `neutral` |
-| `document.status` `PENDING` | `GENERATING_DOCUMENT` | Gerando documento | `neutral` |
+| sem `document` | `AWAITING_SIGNATURES` | Aguardando assinaturas | `brand` |
+| `document.status` `PENDING` | `GENERATING_DOCUMENT` | Gerando documento | `info` |
 | `document.status` `FAILED` | `DOCUMENT_FAILED` | Falha no documento | `danger` |
-| sem `signature`, ou `signature.status` `NOT_SENT` | `AWAITING_SEND` | Aguardando envio | `neutral` |
+| sem `signature`, ou `signature.status` `NOT_SENT` | `AWAITING_SEND` | Aguardando envio | `info` |
 | `signature.status` `SEND_FAILED` | `SEND_FAILED` | Falha no envio | `danger` |
 | `signature.status` `AWAITING_CLIENT` | `AWAITING_CLIENT` | Aguardando responsável | `brand` |
 | `signature.status` `AWAITING_DRIVER` | `AWAITING_DRIVER` | Aguardando motorista | `brand` |
 | `signature.status` `FINISHING` | `FINISHING` | Finalizando | `brand` |
+
+O tom segue o momento do contrato: falha (`danger`), preparação (`info`), assinaturas (`brand`), valendo (`success`), suspenso (`warning`) e encerrado (`neutral`).
 
 A ordem dos grupos no painel de filtros vem do canvas:
 
