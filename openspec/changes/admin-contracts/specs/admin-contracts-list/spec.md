@@ -1,6 +1,6 @@
 ## Purpose
 
-A lista de contratos do painel (`/admin/contracts`): busca, painel de filtros, chips, uma coluna Status, ordenação, paginação, estados e o contador "Precisam de ação" no menu (design D3 a D7 e D11). Canvas: "Contratos — lista, filtros e busca" 1 a 12 e a nota s1.
+A lista de contratos do painel (`/admin/contracts`): busca, o toggle "Precisam de ação", painel de filtros, chips, uma coluna Status, ordenação, paginação, estados e o contador "Precisam de ação" no menu (design D3 a D7 e D11). Canvas: "Contratos — lista, filtros e busca" 1 a 12 e a nota s1.
 
 ## ADDED Requirements
 
@@ -25,7 +25,7 @@ Cada linha SHALL mostrar um único chip de status, sem texto embaixo: o `situati
 
 ### Requirement: Colunas da lista
 
-A lista SHALL ter as colunas Responsável (nome e "nº" com os 8 primeiros caracteres do token), Motorista, Valor (total no formato curto e "{n}x de {parcela}"), Status e Atualizado (tempo relativo e "dd/mm · hh:mm"). Com só "Precisam de ação" aplicado, a última coluna SHALL se chamar "Desde". A linha inteira SHALL abrir a página do contrato.
+A lista SHALL ter as colunas Responsável (nome e "nº" com os 8 primeiros caracteres do token), Motorista, Valor (total no formato curto e "{n}x de {parcela}"), Status e Atualizado (tempo relativo e "dd/mm · hh:mm"). Em "Precisam de ação" sem filtro do painel, a última coluna SHALL se chamar "Desde". A linha inteira SHALL abrir a página do contrato.
 
 #### Scenario: Linha de um contrato
 
@@ -48,7 +48,7 @@ A busca SHALL procurar por responsável, motorista ou nº do contrato, 300 ms de
 
 ### Requirement: Painel de filtros
 
-"Filtrar", no fim da barra da busca, à direita, SHALL abrir um painel lateral com Status (um select que abre a lista e deixa marcar vários: o atalho "Precisam de ação", com o contador, e os 15 status nos grupos do design D3; fechado, mostra o primeiro marcado e "+N", ou "Todos os status"), Motorista (busca ao digitar, até 8 nomes) e Atualizado (Qualquer data, Hoje, Últimos 7 dias, Últimos 30 dias). O painel SHALL trabalhar num rascunho: só "Aplicar filtros" muda a URL, uma consulta por aplicação. "Limpar tudo" SHALL zerar o rascunho sem aplicar.
+"Filtrar", no fim da barra da busca, à direita, SHALL abrir um painel lateral com Status (um select que abre a lista e deixa marcar vários dos 15 status, nos grupos do design D3; fechado, mostra o primeiro marcado e "+N", ou "Todos os status"), Motorista (busca ao digitar, até 8 nomes) e Atualizado (Qualquer data, Hoje, Últimos 7 dias, Últimos 30 dias). O painel SHALL trabalhar num rascunho: só "Aplicar filtros" muda a URL, uma consulta por aplicação. "Limpar tudo" SHALL zerar o rascunho sem aplicar.
 
 #### Scenario: Marcar e aplicar
 
@@ -72,30 +72,30 @@ Com filtro aplicado, o botão "Filtrar" SHALL mostrar quantos são (Status conta
 #### Scenario: Tirar o último filtro
 
 - **WHEN** a pessoa tira o único filtro aplicado
-- **THEN** a URL vira `?all=1` e a lista mostra todos os contratos
+- **THEN** a URL vira `/admin/contracts` e a lista mostra todos os contratos
 
-### Requirement: Abertura em "Precisam de ação"
+### Requirement: Toggle "Todos" e "Precisam de ação"
 
-A lista aberta sem parâmetros SHALL ir para "Precisam de ação" quando o contador for maior que zero e SHALL mostrar todos os contratos quando for zero ou não carregar. `?all=1` SHALL mostrar todos sem consultar o contador.
+Ao lado da busca, a lista SHALL ter um toggle com "Todos" e "Precisam de ação", este com o mesmo número do menu lateral (sem número quando é zero ou não carregou). A lista aberta sem parâmetros SHALL mostrar "Todos". "Precisam de ação" SHALL ficar na URL como `needsAction=1`, sem contar no botão "Filtrar" e sem chip. Ele SHALL valer junto com a busca, o Motorista e o Atualizado, e SHALL NOT valer junto com status: escolhê-lo tira os status marcados, e aplicar um status volta para "Todos".
 
-#### Scenario: Há contratos para a equipe
+#### Scenario: Abrir a lista
 
-- **WHEN** a pessoa abre `/admin/contracts` e o contador é 5
-- **THEN** a URL vira `?needsAction=1` e o chip "Status: Precisam de ação" aparece
+- **WHEN** a pessoa abre `/admin/contracts` e o contador é 3
+- **THEN** a lista mostra todos os contratos, com "Todos" marcado e "Precisam de ação 3" ao lado
 
-#### Scenario: Nada para a equipe
+#### Scenario: Ligar "Precisam de ação" com status marcado
 
-- **WHEN** a pessoa abre `/admin/contracts` e o contador é 0
-- **THEN** a lista mostra todos os contratos, sem filtro
+- **WHEN** está aplicado "Assinado" e a pessoa toca em "Precisam de ação"
+- **THEN** a URL vira `?needsAction=1` e o chip de Status some
 
 ### Requirement: Ordenação e paginação
 
-Com só "Precisam de ação" aplicado (sem outro status), a lista SHALL pedir `sort=updatedAt,asc`, do mais antigo para o mais novo; nos outros casos, `sort=updatedAt,desc`. A lista SHALL pedir 20 por página. O rodapé SHALL dizer o total e a ordem, e "Anterior" e "Próxima" SHALL ficar desabilitados nas pontas. Uma página que deixou de existir SHALL levar à última.
+Em "Precisam de ação", a lista SHALL pedir `sort=updatedAt,asc`, do mais antigo para o mais novo; nos outros casos, `sort=updatedAt,desc`. A lista SHALL pedir 20 por página. O rodapé SHALL dizer o total, e "Anterior" e "Próxima" SHALL ficar desabilitados nas pontas. Uma página que deixou de existir SHALL levar à última.
 
 #### Scenario: Rodapé de "Precisam de ação"
 
 - **WHEN** 5 contratos precisam da equipe
-- **THEN** o rodapé diz "5 contratos precisam da equipe · do mais antigo para o mais novo"
+- **THEN** o rodapé diz "5 contratos precisam da equipe"
 
 #### Scenario: Rodapé da lista inteira
 
@@ -109,14 +109,14 @@ A lista SHALL ter os estados:
 - carregando, com linhas-esqueleto;
 - erro, com "Não foi possível carregar os contratos.", "Tentar novamente" e o título "A lista não carregou";
 - nenhum contrato ainda, sem filtro nem busca;
-- nada precisa da equipe, só com "Precisam de ação", com "Ver todos os contratos";
+- nada precisa da equipe, em "Precisam de ação" sem busca nem filtro, com "Ver todos os contratos";
 - busca sem resultado, com "Limpar busca";
 - filtros sem resultado, com "Limpar filtros".
 
 #### Scenario: Nada precisa da equipe
 
 - **WHEN** "Precisam de ação" está aplicado e a API devolve zero contratos
-- **THEN** a tela mostra "Nada precisa da equipe agora" e "Ver todos os contratos", que leva a `?all=1`
+- **THEN** a tela mostra "Nada precisa da equipe agora" e "Ver todos os contratos", que volta para "Todos"
 
 ### Requirement: Contador no menu
 

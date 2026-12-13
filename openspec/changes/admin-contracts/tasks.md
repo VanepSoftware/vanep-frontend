@@ -29,7 +29,7 @@ Cada fase é uma branch empilhada na anterior (proposal, "Branches empilhadas").
 
 - [ ] 2.1 Fixtures em `__tests__/fixtures/contracts.ts`
 - [ ] 2.2 `situation.ts`: status (D3), tom, grupos e "Precisam de ação" (D4)
-- [ ] 2.3 `filters.ts`: filtros ↔ URL, abertura em "Precisam de ação", consulta à API, contagem e chips (D5)
+- [ ] 2.3 `filters.ts`: filtros ↔ URL, o toggle "Precisam de ação", consulta à API, contagem e chips (D5)
 - [ ] 2.4 `format.ts`: valor, parcelas, tempo relativo, endereço, dias, horários, turno e datas (D11)
 - [ ] 2.5 Textos em `admin.contracts` e `admin.sidebar.contracts` no `pt-BR.ts`, e `messages.ts` com o mapa de erros (D13, D18)
 - [ ] 2.6 Testes de cada módulo

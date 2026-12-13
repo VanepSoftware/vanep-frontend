@@ -20,12 +20,12 @@ Onde o canvas e o back discordam, vale o back. Onde o canvas e o `design.md` dis
 
 - **Lista de contratos** (`/admin/contracts`):
   - busca por responsável, motorista ou nº do contrato;
-  - painel lateral "Filtrar", com Status (vários, mais o atalho "Precisam de ação"), Motorista e Atualizado;
+  - painel lateral "Filtrar", com Status (vários), Motorista e Atualizado;
   - chips com os filtros aplicados;
   - uma coluna Status, com um rótulo por contrato;
   - paginação no servidor;
   - estados de carregando, erro e vazios;
-  - abre em "Precisam de ação" quando há algo nela.
+  - abre em "Todos", com um toggle para "Precisam de ação" ao lado da busca.
 - **Página do contrato** (`/admin/contracts/[token]`):
   - cabeçalho com as partes, o status, o nº e "Mais ações";
   - faixa no topo quando a equipe precisa agir;

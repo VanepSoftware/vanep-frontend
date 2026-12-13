@@ -166,7 +166,7 @@ E-mail não entregue e documento sumido **não são status**. O contrato continu
 ```ts
 type ContractFilters = {
   q: string;                          // busca, sem espaços nas pontas
-  needsAction: boolean;               // o atalho "Precisam de ação"
+  needsAction: boolean;               // o toggle "Precisam de ação"
   situations: ContractSituation[];    // na ordem do D3, sem repetir
   driver: { token: string; name: string } | null;
   updated: "any" | "today" | "7d" | "30d";
@@ -175,20 +175,18 @@ type ContractFilters = {
 ```
 
 - **URL:** `?q=…&needsAction=1&situation=A&situation=B&driver=tok&driverName=…&updated=7d&page=2`. Fica de fora o que está no padrão. O `driverName` vai junto para o chip mostrar o nome sem outra chamada. Um valor inválido é ignorado (um `situation` desconhecido sai; um `updated` desconhecido vira `any`; a página volta a 0).
-- **Abertura** (canvas s1):
-  - sem nenhum parâmetro, a lista espera o contador de "Precisam de ação" (D7). Com algo nele, faz `router.replace` para `?needsAction=1`; com zero, ou se o contador falhar, mostra a lista inteira;
-  - `?all=1` marca "a lista inteira, de propósito". "Limpar filtros", "Ver todos os contratos" e o × que tira o último filtro levam a ele, para a tela não cair de novo no atalho.
+- **Toggle:** ao lado da busca, "Todos" ou "Precisam de ação" com o número do contador (D7). Aberta sem parâmetros, a lista mostra "Todos". O back une `needsAction` e `situation` com OU, então os dois não convivem: ligar o toggle tira os `situations`, aplicar um status desliga o toggle, e uma URL com os dois vale só o toggle.
 - **Consulta à API** (`listQuery(filters, now)`):
   - `page`, `size=20`;
-  - `sort`: `updatedAt,asc` quando só "Precisam de ação" está marcado (sem nenhum `situation`), e `updatedAt,desc` nos outros casos;
+  - `sort`: `updatedAt,asc` em "Precisam de ação", e `updatedAt,desc` nos outros casos;
   - `q`, `needsAction=true`, um `situation` por valor e `driver`, quando preenchidos;
   - `updatedFrom`: o início do dia em São Paulo, de hoje (`today`) ou de 6 e de 29 dias atrás (`7d` e `30d`, contando hoje), em ISO-8601 com fuso.
 - **Painel:**
   - abre com uma cópia dos filtros aplicados (rascunho). Só "Aplicar filtros" muda a URL, e volta à página 0. "Limpar tudo" zera o rascunho, sem aplicar;
   - fecha com o X, com Esc e com um toque fora, e aí o rascunho se perde;
   - a busca fica fora do painel e não muda com ele.
-- **Contagem de filtros e chips:** Status (o atalho e os `situations` juntos contam 1), Motorista e Atualizado.
-  - O chip de Status mostra o primeiro rótulo marcado, na ordem do painel (com "Precisam de ação" primeiro), e "+N" com o resto.
+- **Contagem de filtros e chips:** Status, Motorista e Atualizado. O toggle não conta nem vira chip, e "Limpar filtros" não mexe nele.
+  - O chip de Status mostra o primeiro rótulo marcado, na ordem do painel, e "+N" com o resto.
   - O × do chip tira só aquele filtro. O chip reabre o painel.
 - **Paginação:** "Anterior" e "Próxima" fazem `router.push`. Se a página pedida passou da última (a lista mudou), a tela faz `router.replace` para a última.
 
@@ -205,9 +203,10 @@ O `ContractActionCountProvider` segue o desenho do `DriverReviewCountsProvider`:
 
 - uma leitura de `GET /api/admin/contracts?needsAction=true&size=1` para o painel todo, guardando só o `totalElements`;
 - `refresh()` depois de cada ação na página do contrato, e `ensureFresh()` (15 s) ao abrir a lista e ao voltar para a aba do navegador;
-- sem permissão ou com a API fora do ar, `null`: o menu fica sem número, e a lista abre sem o atalho.
+- sem permissão ou com a API fora do ar, `null`: o menu e o toggle ficam sem número;
+- a leitura abortada quando os efeitos são desmontados não conta para os 15 s, senão o número nunca chega em desenvolvimento, onde o React os monta duas vezes.
 
-O número aparece no item "Contratos" do menu (`AdminNav`) e na opção "Precisam de ação" do painel. O provider entra no `layout.tsx`, ao lado do de motoristas.
+O número aparece no item "Contratos" do menu (`AdminNav`) e no toggle "Precisam de ação" da lista. O provider entra no `layout.tsx`, ao lado do de motoristas.
 
 
 ### D8. A página do contrato e a atualização sozinha
@@ -352,7 +351,7 @@ Sem `code` conhecido, vale o `detail` da API e, por fim, um texto genérico. Os 
 
 ### D14. Excluir e "Desfazer"
 
-1. Depois do 204, a página guarda `{token, label}` no `sessionStorage` (`vanep.admin.contracts.deleted`) e vai para `/admin/contracts?all=1`.
+1. Depois do 204, a página guarda `{token, label}` no `sessionStorage` (`vanep.admin.contracts.deleted`) e vai para `/admin/contracts`.
 2. A lista lê a chave uma vez, apaga e mostra um aviso fixo embaixo: "Contrato de {responsável} e {motorista} excluído." com "Desfazer".
 3. "Desfazer" chama `POST …/restore`:
    - deu certo: abre a página do contrato;
