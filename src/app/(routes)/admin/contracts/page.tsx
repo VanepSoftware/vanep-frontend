@@ -38,6 +38,8 @@ import { EmptyCard, ListEmpty } from "./_components/list-empty";
 import { ViewToggle } from "./_components/view-toggle";
 
 const list = t("admin").contracts.list;
+/** A API recusa uma busca maior (`contract.search.too_long`). */
+const SEARCH_MAX_LENGTH = 100;
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiProblemError ? contractProblemMessage(error.problem) : list.error.message;
@@ -117,6 +119,7 @@ function ContractList() {
           label={list.searchLabel}
           placeholder={list.searchPlaceholder}
           clearLabel={list.clearSearch}
+          maxLength={SEARCH_MAX_LENGTH}
           className="w-96"
         />
         <ViewToggle

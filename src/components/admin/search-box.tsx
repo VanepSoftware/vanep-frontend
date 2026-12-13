@@ -13,11 +13,21 @@ type SearchBoxProps = {
   placeholder: string;
   /** Com o texto, mostra um × que limpa a busca. */
   clearLabel?: string;
+  /** O maior texto que a API aceita na busca. */
+  maxLength?: number;
   className?: string;
 };
 
 /** O campo de busca das listas do painel. */
-export function SearchBox({ initial, onSearch, label, placeholder, clearLabel, className = "w-80" }: SearchBoxProps) {
+export function SearchBox({
+  initial,
+  onSearch,
+  label,
+  placeholder,
+  clearLabel,
+  maxLength,
+  className = "w-80",
+}: SearchBoxProps) {
   const [value, setValue] = useState(initial);
   const [syncedInitial, setSyncedInitial] = useState(initial);
 
@@ -45,6 +55,7 @@ export function SearchBox({ initial, onSearch, label, placeholder, clearLabel, c
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         className={`min-w-0 flex-1 bg-transparent text-foreground outline-none ${
           // O × próprio substitui o do navegador.
           clearLabel ? "[&::-webkit-search-cancel-button]:hidden" : ""
