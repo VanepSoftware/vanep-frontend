@@ -10,14 +10,13 @@ import {
   filterChips,
   filtersHref,
   filtersSearchParams,
-  isLandingQuery,
-  isNeedsActionOnly,
   listEmptyState,
   listFooter,
   listQuery,
   parseFilters,
   removeFilter,
   searchSummary,
+  showNeedsAction,
   startOfDayInSaoPaulo,
   toggleSituation,
   updatedFrom,
@@ -32,17 +31,22 @@ const FERNANDA = { token: "drv-1", name: "Fernanda Dias" };
 describe("parseFilters", () => {
   it("reads every filter from the URL", () => {
     const params = new URLSearchParams(
-      "q=%20fernanda%20&needsAction=1&situation=SIGNED&situation=AWAITING_CLIENT&situation=SIGNED" +
+      "q=%20fernanda%20&situation=SIGNED&situation=AWAITING_CLIENT&situation=SIGNED" +
         "&driver=drv-1&driverName=Fernanda%20Dias&updated=7d&page=2",
     );
     expect(parseFilters(params)).toEqual({
       q: "fernanda",
-      needsAction: true,
+      needsAction: false,
       situations: ["AWAITING_CLIENT", "SIGNED"],
       driver: FERNANDA,
       updated: "7d",
       page: 2,
     });
+  });
+
+  it("drops the statuses in \"Precisam de ação\"", () => {
+    const params = new URLSearchParams("needsAction=1&situation=SIGNED");
+    expect(parseFilters(params)).toEqual(filters({ needsAction: true }));
   });
 
   it("ignores invalid values", () => {
@@ -53,17 +57,11 @@ describe("parseFilters", () => {
   it("keeps a driver without a name", () => {
     expect(parseFilters(new URLSearchParams("driver=drv-1")).driver).toEqual({ token: "drv-1", name: "" });
   });
-
-  it("only lands on the shortcut with no parameter at all", () => {
-    expect(isLandingQuery(new URLSearchParams())).toBe(true);
-    expect(isLandingQuery(new URLSearchParams("all=1"))).toBe(false);
-  });
 });
 
 describe("filtersSearchParams", () => {
   it("writes only what is not the default, in a stable order", () => {
     const applied = filters({
-      needsAction: true,
       situations: ["SIGNED", "AWAITING_CLIENT"],
       driver: FERNANDA,
       updated: "7d",
@@ -71,13 +69,14 @@ describe("filtersSearchParams", () => {
       q: "ana",
     });
     expect(filtersSearchParams(applied).toString()).toBe(
-      "q=ana&needsAction=1&situation=AWAITING_CLIENT&situation=SIGNED&driver=drv-1" +
+      "q=ana&situation=AWAITING_CLIENT&situation=SIGNED&driver=drv-1" +
         "&driverName=Fernanda+Dias&updated=7d&page=1",
     );
   });
 
-  it("pins the whole list when nothing is applied", () => {
-    expect(filtersHref(EMPTY_FILTERS)).toBe("/admin/contracts?all=1");
+  it("leaves the address bare when nothing is applied", () => {
+    expect(filtersHref(EMPTY_FILTERS)).toBe("/admin/contracts");
+    expect(filtersHref(filters({ needsAction: true }))).toBe("/admin/contracts?needsAction=1");
     expect(filtersHref(filters({ driver: { token: "drv-1", name: "" } }))).toBe("/admin/contracts?driver=drv-1");
   });
 
@@ -88,7 +87,7 @@ describe("filtersSearchParams", () => {
 });
 
 describe("listQuery", () => {
-  it("asks the oldest first when only the shortcut is applied", () => {
+  it("asks the oldest first in \"Precisam de ação\"", () => {
     expect(listQuery(filters({ needsAction: true }), NOW).toString()).toBe(
       "page=0&size=20&sort=updatedAt%2Casc&needsAction=true",
     );
@@ -96,7 +95,7 @@ describe("listQuery", () => {
 
   it("asks the most recent first otherwise, with every filter", () => {
     const query = listQuery(
-      filters({ needsAction: true, situations: ["SIGNED"], q: "ana", driver: FERNANDA, updated: "today", page: 3 }),
+      filters({ situations: ["SIGNED"], q: "ana", driver: FERNANDA, updated: "today", page: 3 }),
       NOW,
     );
     expect(Object.fromEntries(query)).toEqual({
@@ -104,7 +103,6 @@ describe("listQuery", () => {
       size: "20",
       sort: "updatedAt,desc",
       q: "ana",
-      needsAction: "true",
       situation: "SIGNED",
       driver: "drv-1",
       updatedFrom: "2026-12-04T03:00:00.000Z",
@@ -123,9 +121,10 @@ describe("listQuery", () => {
 });
 
 describe("applied filters", () => {
-  it("counts Status, Driver and Updated once each", () => {
+  it("counts Status, Driver and Updated once each, never the toggle", () => {
     expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
-    expect(activeFilterCount(filters({ needsAction: true, situations: ["SIGNED"], q: "x" }))).toBe(1);
+    expect(activeFilterCount(filters({ needsAction: true, q: "x" }))).toBe(0);
+    expect(activeFilterCount(filters({ situations: ["SIGNED", "ACTIVE"], q: "x" }))).toBe(1);
     expect(activeFilterCount(filters({ situations: ["SIGNED"], driver: FERNANDA, updated: "7d" }))).toBe(3);
   });
 
@@ -136,26 +135,31 @@ describe("applied filters", () => {
         { key: "driver", name: "Motorista", value: "Fernanda Dias" },
         { key: "updated", name: "Atualizado", value: "Últimos 7 dias" },
       ]);
-    expect(filterChips(filters({ needsAction: true, situations: ["ACTIVE"] }))[0].value).toBe(
-      "Precisam de ação +1",
-    );
-    expect(filterChips(filters({ needsAction: true }))[0].value).toBe("Precisam de ação");
+    expect(filterChips(filters({ needsAction: true }))).toEqual([]);
     expect(filterChips(filters({ driver: { token: "drv-1", name: "" } }))[0].value).toBe("—");
   });
 
   it("removes one filter and keeps the search", () => {
     const applied = filters({
       q: "ana",
-      needsAction: true,
       situations: ["SIGNED"],
       driver: FERNANDA,
       updated: "7d",
       page: 2,
     });
-    expect(removeFilter(applied, "status")).toEqual({ ...applied, needsAction: false, situations: [], page: 0 });
+    expect(removeFilter(applied, "status")).toEqual({ ...applied, situations: [], page: 0 });
     expect(removeFilter(applied, "driver")).toEqual({ ...applied, driver: null, page: 0 });
     expect(removeFilter(applied, "updated")).toEqual({ ...applied, updated: "any", page: 0 });
     expect(clearFilters(applied)).toEqual({ ...EMPTY_FILTERS, q: "ana" });
+    expect(clearFilters(filters({ needsAction: true, updated: "7d" }))).toEqual(filters({ needsAction: true }));
+  });
+
+  it("switches the toggle, without mixing it with statuses", () => {
+    const applied = filters({ q: "ana", situations: ["SIGNED"], driver: FERNANDA, page: 2 });
+    const needsAction = showNeedsAction(applied, true);
+    expect(needsAction).toEqual({ ...applied, needsAction: true, situations: [], page: 0 });
+    expect(showNeedsAction(needsAction, false)).toEqual({ ...needsAction, needsAction: false });
+    expect(toggleSituation(needsAction, "ACTIVE")).toMatchObject({ needsAction: false, situations: ["ACTIVE"] });
   });
 
   it("toggles a status in the panel order", () => {
@@ -167,9 +171,7 @@ describe("applied filters", () => {
 });
 
 describe("list texts", () => {
-  it("tells the shortcut alone apart", () => {
-    expect(isNeedsActionOnly(filters({ needsAction: true }))).toBe(true);
-    expect(isNeedsActionOnly(filters({ needsAction: true, situations: ["SIGNED"] }))).toBe(false);
+  it("calls the date column \"Desde\" in \"Precisam de ação\" alone", () => {
     expect(dateColumnLabel(filters({ needsAction: true }))).toBe("Desde");
     expect(dateColumnLabel(filters({ needsAction: true, updated: "7d" }))).toBe("Atualizado");
   });
@@ -185,10 +187,10 @@ describe("list texts", () => {
   it("says the total and the order in the footer", () => {
     expect(listFooter(EMPTY_FILTERS, 128)).toBe("128 contratos");
     expect(listFooter(filters({ needsAction: true }), 5)).toBe(
-      "5 contratos precisam da equipe · do mais antigo para o mais novo",
+      "5 contratos precisam da equipe",
     );
     expect(listFooter(filters({ needsAction: true }), 1)).toBe(
-      "1 contrato precisa da equipe · do mais antigo para o mais novo",
+      "1 contrato precisa da equipe",
     );
     expect(listFooter(filters({ q: "fernanda" }), 2)).toBe("2 contratos encontrados");
     expect(listFooter(filters({ q: "x", situations: ["SIGNED"] }), 2)).toBe(
@@ -201,6 +203,7 @@ describe("list texts", () => {
       "2 contratos com “fernanda” no nome do responsável ou do motorista, em todas as situações.",
     );
     expect(searchSummary(filters({ q: "fernanda", updated: "7d" }), 2)).toBeNull();
+    expect(searchSummary(filters({ q: "fernanda", needsAction: true }), 2)).toBeNull();
     expect(searchSummary(EMPTY_FILTERS, 2)).toBeNull();
   });
 });

@@ -22,7 +22,6 @@ export type DriverFilter = { token: string; name: string };
 export type ContractFilters = {
   /** A busca, sem espaços nas pontas. */
   q: string;
-  /** O atalho "Precisam de ação". */
   needsAction: boolean;
   /** Na ordem do painel, sem repetir. */
   situations: ContractSituation[];
@@ -41,9 +40,6 @@ export const EMPTY_FILTERS: ContractFilters = {
   page: 0,
 };
 
-/** A lista inteira, de propósito: a abertura não cai em "Precisam de ação". */
-export const SHOW_ALL_PARAM = "all";
-
 const DAYS_BACK: Record<Exclude<UpdatedRange, "any">, number> = { today: 0, "7d": 6, "30d": 29 };
 
 function isUpdatedRange(value: string | null): value is UpdatedRange {
@@ -60,25 +56,17 @@ export function sortSituations(situations: Iterable<ContractSituation>): Contrac
 export function parseFilters(params: URLSearchParams): ContractFilters {
   const driverToken = params.get("driver")?.trim();
   const updated = params.get("updated");
+  const needsAction = params.get("needsAction") === "1";
   return {
     q: params.get("q")?.trim() ?? "",
-    needsAction: params.get("needsAction") === "1",
-    situations: sortSituations(params.getAll("situation").filter(isContractSituation)),
+    needsAction,
+    situations: needsAction ? [] : sortSituations(params.getAll("situation").filter(isContractSituation)),
     driver: driverToken ? { token: driverToken, name: params.get("driverName")?.trim() ?? "" } : null,
     updated: isUpdatedRange(updated) ? updated : "any",
     page: parsePageIndex(params.get("page")),
   };
 }
 
-/** Aberta sem nenhum parâmetro: a lista decide pelo contador (design D5, abertura). */
-export function isLandingQuery(params: URLSearchParams): boolean {
-  return params.size === 0;
-}
-
-/**
- * A URL dos filtros, sem o que está no padrão. Sem nada, vira `?all=1`, para a
- * tela não cair de novo no atalho.
- */
 export function filtersSearchParams(filters: ContractFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
@@ -90,18 +78,13 @@ export function filtersSearchParams(filters: ContractFilters): URLSearchParams {
   }
   if (filters.updated !== "any") params.set("updated", filters.updated);
   if (filters.page > 0) params.set("page", String(filters.page));
-  if (params.size === 0) params.set(SHOW_ALL_PARAM, "1");
   return params;
 }
 
 /** O endereço da lista com estes filtros. */
 export function filtersHref(filters: ContractFilters): string {
-  return `/admin/contracts?${filtersSearchParams(filters)}`;
-}
-
-/** Só "Precisam de ação" no Status: a lista vai do mais antigo para o mais novo. */
-export function isNeedsActionOnly(filters: ContractFilters): boolean {
-  return filters.needsAction && filters.situations.length === 0;
+  const query = filtersSearchParams(filters).toString();
+  return query ? `/admin/contracts?${query}` : "/admin/contracts";
 }
 
 /** O deslocamento de São Paulo num instante, em minutos (`-180`). */
@@ -133,7 +116,7 @@ export function listQuery(filters: ContractFilters, now: Date): URLSearchParams 
   const query = new URLSearchParams();
   query.set("page", String(filters.page));
   query.set("size", String(PAGE_SIZE));
-  query.set("sort", isNeedsActionOnly(filters) ? "updatedAt,asc" : "updatedAt,desc");
+  query.set("sort", filters.needsAction ? "updatedAt,asc" : "updatedAt,desc");
   if (filters.q) query.set("q", filters.q);
   if (filters.needsAction) query.set("needsAction", "true");
   for (const situation of sortSituations(filters.situations)) query.append("situation", situation);
@@ -146,10 +129,9 @@ export function listQuery(filters: ContractFilters, now: Date): URLSearchParams 
 export type FilterKey = "status" | "driver" | "updated";
 
 function hasStatus(filters: ContractFilters): boolean {
-  return filters.needsAction || filters.situations.length > 0;
+  return filters.situations.length > 0;
 }
 
-/** Status (o atalho e os status juntos), Motorista e Atualizado contam 1 cada. */
 export function activeFilterCount(filters: ContractFilters): number {
   return [hasStatus(filters), filters.driver !== null, filters.updated !== "any"].filter(Boolean).length;
 }
@@ -158,10 +140,7 @@ export type FilterChip = { key: FilterKey; name: string; value: string };
 
 /** O texto do Status: o primeiro marcado, na ordem do painel, e "+N" com o resto. */
 export function statusChipValue(filters: ContractFilters): string {
-  const labels = [
-    ...(filters.needsAction ? [filterTexts.needsAction] : []),
-    ...sortSituations(filters.situations).map(situationLabel),
-  ];
+  const labels = sortSituations(filters.situations).map(situationLabel);
   if (labels.length <= 1) return labels.join("");
   return `${labels[0]} ${interpolate(filterTexts.more, { count: labels.length - 1 })}`;
 }
@@ -184,7 +163,7 @@ export function removeFilter(filters: ContractFilters, key: FilterKey): Contract
   const next = { ...filters, page: 0 };
   switch (key) {
     case "status":
-      return { ...next, needsAction: false, situations: [] };
+      return { ...next, situations: [] };
     case "driver":
       return { ...next, driver: null };
     case "updated":
@@ -192,9 +171,12 @@ export function removeFilter(filters: ContractFilters, key: FilterKey): Contract
   }
 }
 
-/** Tira todos os filtros do painel; a busca fica. */
 export function clearFilters(filters: ContractFilters): ContractFilters {
-  return { ...EMPTY_FILTERS, q: filters.q };
+  return { ...EMPTY_FILTERS, q: filters.q, needsAction: filters.needsAction };
+}
+
+export function showNeedsAction(filters: ContractFilters, needsAction: boolean): ContractFilters {
+  return { ...filters, needsAction, situations: needsAction ? [] : filters.situations, page: 0 };
 }
 
 /** Marca ou desmarca um status no rascunho do painel. */
@@ -202,37 +184,35 @@ export function toggleSituation(filters: ContractFilters, situation: ContractSit
   const situations = filters.situations.includes(situation)
     ? filters.situations.filter((current) => current !== situation)
     : sortSituations([...filters.situations, situation]);
-  return { ...filters, situations };
+  return { ...filters, needsAction: filters.needsAction && situations.length === 0, situations };
 }
 
 export type ListEmptyState = "none" | "needsAction" | "search" | "filters";
 
+function isNeedsActionOnly(filters: ContractFilters): boolean {
+  return filters.needsAction && activeFilterCount(filters) === 0;
+}
+
 /** O vazio da lista pelo que está aplicado. */
 export function listEmptyState(filters: ContractFilters): ListEmptyState {
-  if (activeFilterCount(filters) > 0) {
-    return isNeedsActionOnly(filters) && activeFilterCount(filters) === 1 && !filters.q
-      ? "needsAction"
-      : "filters";
-  }
+  if (isNeedsActionOnly(filters) && !filters.q) return "needsAction";
+  if (filters.needsAction || activeFilterCount(filters) > 0) return "filters";
   return filters.q ? "search" : "none";
 }
 
 /** O texto do rodapé: o total e a ordem. */
 export function listFooter(filters: ContractFilters, total: number): string {
+  if (isNeedsActionOnly(filters)) return plural(list.footer.needsAction, total);
   if (activeFilterCount(filters) === 0 && filters.q) return plural(list.footer.search, total);
-  if (isNeedsActionOnly(filters) && activeFilterCount(filters) === 1) {
-    return plural(list.footer.needsAction, total);
-  }
   return plural(list.footer.all, total);
 }
 
 /** A linha acima da tabela na busca sem filtros; `null` nos outros casos. */
 export function searchSummary(filters: ContractFilters, total: number): string | null {
-  if (!filters.q || activeFilterCount(filters) > 0) return null;
+  if (!filters.q || filters.needsAction || activeFilterCount(filters) > 0) return null;
   return plural(list.searchSummary, total, { q: filters.q });
 }
 
-/** A última coluna se chama "Desde" quando só "Precisam de ação" está aplicado. */
 export function dateColumnLabel(filters: ContractFilters): string {
-  return isNeedsActionOnly(filters) && activeFilterCount(filters) === 1 ? list.columns.since : list.columns.updated;
+  return isNeedsActionOnly(filters) ? list.columns.since : list.columns.updated;
 }

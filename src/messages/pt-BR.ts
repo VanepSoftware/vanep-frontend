@@ -883,6 +883,7 @@ const ptBR = {
         searchLabel: "Buscar contrato",
         searchPlaceholder: "Responsável, motorista ou nº do contrato",
         clearSearch: "Limpar busca",
+        view: { label: "Mostrar", all: "Todos", needsAction: "Precisam de ação" },
         filter: "Filtrar",
         filterWithCount: { one: "Filtrar, 1 filtro aplicado", other: "Filtrar, {count} filtros aplicados" },
         clearFilters: "Limpar filtros",
@@ -908,8 +909,8 @@ const ptBR = {
             other: "{count} contratos",
           },
           needsAction: {
-            one: "1 contrato precisa da equipe · do mais antigo para o mais novo",
-            other: "{count} contratos precisam da equipe · do mais antigo para o mais novo",
+            one: "1 contrato precisa da equipe",
+            other: "{count} contratos precisam da equipe",
           },
           search: { one: "1 contrato encontrado", other: "{count} contratos encontrados" },
         },
@@ -949,7 +950,6 @@ const ptBR = {
         title: "Filtros",
         close: "Fechar filtros",
         status: "Status",
-        needsAction: "Precisam de ação",
         groups: {
           inProgress: "Em andamento",
           signed: "Assinados",
