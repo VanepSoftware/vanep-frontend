@@ -2,7 +2,7 @@ import { todayInSaoPaulo } from "@/lib/admin/driver-compliance/format";
 import { parsePageIndex } from "@/lib/admin/driver-compliance/queue";
 import { interpolate, plural, t } from "@/lib/l10n";
 
-import { SITUATIONS, isContractSituation, situationLabel } from "./situation";
+import { FILTER_SITUATIONS, isFilterSituation, situationLabel } from "./situation";
 import type { ContractSituation } from "./types";
 
 const messages = t("admin").contracts;
@@ -49,7 +49,7 @@ function isUpdatedRange(value: string | null): value is UpdatedRange {
 /** Os status na ordem do painel, sem repetir. */
 export function sortSituations(situations: Iterable<ContractSituation>): ContractSituation[] {
   const chosen = new Set(situations);
-  return SITUATIONS.filter((situation) => chosen.has(situation));
+  return FILTER_SITUATIONS.filter((situation) => chosen.has(situation));
 }
 
 /** Lê os filtros da URL; um valor inválido é ignorado. */
@@ -60,7 +60,7 @@ export function parseFilters(params: URLSearchParams): ContractFilters {
   return {
     q: params.get("q")?.trim() ?? "",
     needsAction,
-    situations: needsAction ? [] : sortSituations(params.getAll("situation").filter(isContractSituation)),
+    situations: needsAction ? [] : sortSituations(params.getAll("situation").filter(isFilterSituation)),
     driver: driverToken ? { token: driverToken, name: params.get("driverName")?.trim() ?? "" } : null,
     updated: isUpdatedRange(updated) ? updated : "any",
     page: parsePageIndex(params.get("page")),

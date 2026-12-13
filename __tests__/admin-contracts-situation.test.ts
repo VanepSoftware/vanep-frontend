@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  SITUATIONS,
+  FILTER_SITUATIONS,
   SITUATION_GROUPS,
   computeSituation,
   isContractSituation,
+  isFilterSituation,
   needsAction,
   situationLabel,
   situationOf,
@@ -69,10 +70,26 @@ describe("situationOf", () => {
 });
 
 describe("situation labels and tones", () => {
-  it("has the 15 statuses in the 3 groups of the panel", () => {
-    expect(SITUATIONS).toHaveLength(15);
+  it("offers in the filter only the statuses a contract stays in", () => {
     expect(SITUATION_GROUPS.map((group) => group.group)).toEqual(["inProgress", "signed", "closed"]);
-    expect(new Set(SITUATIONS).size).toBe(15);
+    expect(FILTER_SITUATIONS).toEqual([
+      "AWAITING_SEND",
+      "AWAITING_CLIENT",
+      "AWAITING_DRIVER",
+      "SIGNED",
+      "ACTIVE",
+      "SUSPENDED",
+      "ENDED",
+      "TERMINATED",
+      "CANCELLED",
+    ]);
+  });
+
+  it("still knows the statuses left out of the filter", () => {
+    expect(isContractSituation("GENERATING_DOCUMENT")).toBe(true);
+    expect(isFilterSituation("GENERATING_DOCUMENT")).toBe(false);
+    expect(isFilterSituation("ACTIVE")).toBe(true);
+    expect(isFilterSituation(null)).toBe(false);
   });
 
   it("knows only the listed statuses", () => {
@@ -84,7 +101,7 @@ describe("situation labels and tones", () => {
   it("labels each status", () => {
     expect(situationLabel("AWAITING_CLIENT")).toBe("Aguardando responsável");
     expect(situationLabel("ACTIVE")).toBe("Em vigor");
-    expect(SITUATIONS.every((situation) => situationLabel(situation).length > 0)).toBe(true);
+    expect(FILTER_SITUATIONS.every((situation) => situationLabel(situation).length > 0)).toBe(true);
   });
 
   it.each<[ContractSituation, string]>([

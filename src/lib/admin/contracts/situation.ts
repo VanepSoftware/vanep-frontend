@@ -9,30 +9,22 @@ export type SituationGroup = "inProgress" | "signed" | "closed";
 
 /** Os grupos do painel de filtros, na ordem do canvas (design D3). */
 export const SITUATION_GROUPS: ReadonlyArray<{ group: SituationGroup; situations: readonly ContractSituation[] }> = [
-  {
-    group: "inProgress",
-    situations: [
-      "GENERATING_DOCUMENT",
-      "DOCUMENT_FAILED",
-      "AWAITING_SEND",
-      "SEND_FAILED",
-      "AWAITING_CLIENT",
-      "AWAITING_DRIVER",
-      "FINISHING",
-      "AWAITING_SIGNATURES",
-    ],
-  },
+  { group: "inProgress", situations: ["AWAITING_SEND", "AWAITING_CLIENT", "AWAITING_DRIVER"] },
   { group: "signed", situations: ["SIGNED", "ACTIVE", "SUSPENDED"] },
-  { group: "closed", situations: ["ENDED", "TERMINATED", "CANCELLED", "SUPERSEDED"] },
+  { group: "closed", situations: ["ENDED", "TERMINATED", "CANCELLED"] },
 ];
 
-/** Todos os status, na ordem do painel. */
-export const SITUATIONS: readonly ContractSituation[] = SITUATION_GROUPS.flatMap((group) => group.situations);
+export const FILTER_SITUATIONS: readonly ContractSituation[] = SITUATION_GROUPS.flatMap((group) => group.situations);
 
-const KNOWN = new Set<string>(SITUATIONS);
+const KNOWN = new Set<string>(Object.keys(labels));
+const FILTERABLE = new Set<string>(FILTER_SITUATIONS);
 
 export function isContractSituation(value: unknown): value is ContractSituation {
   return typeof value === "string" && KNOWN.has(value);
+}
+
+export function isFilterSituation(value: unknown): value is ContractSituation {
+  return typeof value === "string" && FILTERABLE.has(value);
 }
 
 /**
