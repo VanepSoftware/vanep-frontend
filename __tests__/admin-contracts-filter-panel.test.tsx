@@ -49,7 +49,7 @@ describe("FilterPanel", () => {
     expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
     expect(within(listbox).queryByRole("option", { name: /Precisam de ação/ })).toBeNull();
     expect(within(listbox).getByRole("group", { name: "Em andamento" })).toBeTruthy();
-    expect(within(listbox).getAllByRole("option")).toHaveLength(15);
+    expect(within(listbox).getAllByRole("option")).toHaveLength(9);
   });
 
   it("applies the draft once, back on the first page", () => {
