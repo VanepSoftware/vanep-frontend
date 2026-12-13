@@ -62,6 +62,7 @@ export function DriverReviewCountsProvider({ children }: { children: React.React
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       inFlight.current?.abort();
+      requestedAt.current = 0;
     };
   }, [ensureFresh]);
 
