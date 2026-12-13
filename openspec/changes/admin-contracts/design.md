@@ -140,11 +140,11 @@ O status de uma linha é o `contract.situation` da API (`situationOf`). O back u
 
 O tom segue o momento do contrato: falha (`danger`), preparação (`info`), assinaturas (`brand`), valendo (`success`), suspenso (`warning`) e encerrado (`neutral`).
 
-A ordem dos grupos no painel de filtros vem do canvas:
+O painel de filtros oferece só os 9 status em que um contrato fica. Os outros 6 aparecem na coluna, mas não no filtro: os de passagem (`AWAITING_SIGNATURES`, `GENERATING_DOCUMENT` e `FINISHING`), as falhas (`DOCUMENT_FAILED` e `SEND_FAILED`, que estão em "Precisam de ação", D4) e `SUPERSEDED`. A ordem dos grupos vem do canvas:
 
-- **Em andamento:** `GENERATING_DOCUMENT`, `DOCUMENT_FAILED`, `AWAITING_SEND`, `SEND_FAILED`, `AWAITING_CLIENT`, `AWAITING_DRIVER`, `FINISHING` e `AWAITING_SIGNATURES`;
+- **Em andamento:** `AWAITING_SEND`, `AWAITING_CLIENT` e `AWAITING_DRIVER`;
 - **Assinados:** `SIGNED`, `ACTIVE` e `SUSPENDED`;
-- **Encerrados:** `ENDED`, `TERMINATED`, `CANCELLED` e `SUPERSEDED`.
+- **Encerrados:** `ENDED`, `TERMINATED` e `CANCELLED`.
 
 Um `situation` que o front não conhece vira o calculado: a API pode ganhar um valor antes do front.
 
@@ -174,7 +174,7 @@ type ContractFilters = {
 };
 ```
 
-- **URL:** `?q=…&needsAction=1&situation=A&situation=B&driver=tok&driverName=…&updated=7d&page=2`. Fica de fora o que está no padrão. O `driverName` vai junto para o chip mostrar o nome sem outra chamada. Um valor inválido é ignorado (um `situation` desconhecido sai; um `updated` desconhecido vira `any`; a página volta a 0).
+- **URL:** `?q=…&needsAction=1&situation=A&situation=B&driver=tok&driverName=…&updated=7d&page=2`. Fica de fora o que está no padrão. O `driverName` vai junto para o chip mostrar o nome sem outra chamada. Um valor inválido é ignorado (um `situation` fora dos 9 do filtro sai; um `updated` desconhecido vira `any`; a página volta a 0).
 - **Toggle:** ao lado da busca, "Todos" ou "Precisam de ação" com o número do contador (D7). Aberta sem parâmetros, a lista mostra "Todos". O back une `needsAction` e `situation` com OU, então os dois não convivem: ligar o toggle tira os `situations`, aplicar um status desliga o toggle, e uma URL com os dois vale só o toggle.
 - **Consulta à API** (`listQuery(filters, now)`):
   - `page`, `size=20`;
