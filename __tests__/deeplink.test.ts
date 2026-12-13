@@ -10,14 +10,23 @@ import {
 } from "@/lib/deeplink";
 
 describe("deeplinkTargetOf", () => {
-  it("shows the code of family and assistant invites", () => {
-    expect(deeplinkTargetOf(["convite", "ABC123"])).toEqual({
+  it("shows the code of a family invite", () => {
+    expect(deeplinkTargetOf(["convite", "ABCD2345EFGH"])).toEqual({
       kind: "familyInvite",
-      code: "ABC123",
+      code: "ABCD2345EFGH",
     });
-    expect(deeplinkTargetOf(["convite-assistente", "XYZ789"])).toEqual({
+  });
+
+  it("hides a family invite code that is not a real code", () => {
+    for (const code of ["ABC123", "abcd2345efgh", "ABCD2345EFG1", "ABCD2345EFGHJ", "<script>"]) {
+      expect(deeplinkTargetOf(["convite", code])).toEqual({ kind: "familyInvite" });
+    }
+  });
+
+  it("never shows a code on the assistant invite", () => {
+    expect(deeplinkTargetOf(["convite-assistente"])).toEqual({ kind: "assistantInvite" });
+    expect(deeplinkTargetOf(["convite-assistente", "invite-token-1"])).toEqual({
       kind: "assistantInvite",
-      code: "XYZ789",
     });
   });
 
@@ -40,6 +49,13 @@ describe("deeplinkTargetOf", () => {
     expect(deeplinkTargetOf(["propostas", "prop-1", "extra"])).toEqual({ kind: "home" });
     expect(deeplinkTargetOf(["motorista", "outra"])).toEqual({ kind: "home" });
     expect(deeplinkTargetOf(["motorista", "cadastro", "extra"])).toEqual({ kind: "home" });
+    expect(deeplinkTargetOf(["convite-assistente", "x", "extra"])).toEqual({ kind: "home" });
+  });
+
+  it("ignores keys of the object prototype", () => {
+    expect(deeplinkTargetOf(["constructor", "x"])).toEqual({ kind: "home" });
+    expect(deeplinkTargetOf(["__proto__", "x"])).toEqual({ kind: "home" });
+    expect(deeplinkTargetOf(["toString", "x"])).toEqual({ kind: "home" });
   });
 });
 
