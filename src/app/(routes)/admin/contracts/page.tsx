@@ -187,7 +187,8 @@ function ContractList() {
 
 /**
  * O aviso "Contrato … excluído." com "Desfazer", depois de excluir na página do
- * contrato (design D14). A lista lê o aviso uma vez e apaga.
+ * contrato (design D14). A lista lê o aviso uma vez e apaga; ele some 10 s
+ * depois dessa leitura, mesmo que a pessoa saia da lista e volte.
  */
 function DeletedToast() {
   const router = useRouter();
@@ -232,6 +233,7 @@ function DeletedToast() {
       onDismiss={dismiss}
       busy={busy}
       error={error}
+      dismissAt={deleted.dismissAt}
     />
   );
 }

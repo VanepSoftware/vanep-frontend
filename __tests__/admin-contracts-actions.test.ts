@@ -14,6 +14,7 @@ import {
 } from "@/lib/admin/contracts/actions";
 import {
   DELETED_CONTRACT_KEY,
+  DELETED_NOTICE_MS,
   deletedContractSnapshot,
   dismissDeletedContract,
   storeDeletedContract,
@@ -202,16 +203,31 @@ describe("deleted contract handoff", () => {
 
     storeDeletedContract(storage, contract({ token: "c1" }));
     expect(listener.calls).toBe(1);
-    const expected = { token: "c1", clientName: "Camila Duarte", driverName: "Fernanda Dias" };
-    expect(deletedContractSnapshot(storage)).toEqual(expected);
+    const expected = {
+      token: "c1",
+      clientName: "Camila Duarte",
+      driverName: "Fernanda Dias",
+      dismissAt: 1_000 + DELETED_NOTICE_MS,
+    };
+    expect(deletedContractSnapshot(storage, 1_000)).toEqual(expected);
     expect(storage.values.has(DELETED_CONTRACT_KEY)).toBe(false);
     // Outra renderização vê o mesmo aviso, sem voltar ao storage.
-    expect(deletedContractSnapshot(storage)).toBe(deletedContractSnapshot(storage));
+    expect(deletedContractSnapshot(storage, 2_000)).toBe(deletedContractSnapshot(storage, 3_000));
 
     dismissDeletedContract();
     expect(listener.calls).toBe(2);
     expect(deletedContractSnapshot(storage)).toBeNull();
     unsubscribe();
+  });
+
+  it("drops the notice 10 s after the list first reads it, even if the list comes back", () => {
+    const storage = memory();
+    storeDeletedContract(storage, contract({ token: "c1" }));
+
+    expect(deletedContractSnapshot(storage, 1_000)?.token).toBe("c1");
+    // A lista saiu e voltou antes dos 10 s: o prazo é o mesmo.
+    expect(deletedContractSnapshot(storage, 6_000)?.dismissAt).toBe(1_000 + DELETED_NOTICE_MS);
+    expect(deletedContractSnapshot(storage, 1_000 + DELETED_NOTICE_MS)).toBeNull();
   });
 
   it("discards a broken value", () => {

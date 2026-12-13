@@ -9,6 +9,12 @@ export const DELETED_CONTRACT_KEY = "vanep.admin.contracts.deleted";
 
 export type DeletedContract = { token: string; clientName: string; driverName: string };
 
+/** Quanto o aviso fica na tela, contado de quando a lista o lê (design D14). */
+export const DELETED_NOTICE_MS = 10_000;
+
+/** O aviso na lista: o contrato e a hora em que ele some sozinho. */
+export type DeletedNotice = DeletedContract & { dismissAt: number };
+
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 function isDeletedContract(value: unknown): value is DeletedContract {
@@ -32,10 +38,11 @@ export function takeDeletedContract(storage: KeyValueStorage): DeletedContract |
 
 /*
  * Um store para o `useSyncExternalStore`: o aviso sai do `sessionStorage` na
- * primeira leitura e fica em memória até a lista o dispensar. Assim a leitura
- * não depende de efeito nem de quantas vezes o React renderiza.
+ * primeira leitura e fica em memória até a lista o dispensar ou até
+ * `dismissAt`. Assim a leitura não depende de efeito nem de quantas vezes o
+ * React renderiza, e quem sai da lista e volta não ganha mais 10 s.
  */
-let current: DeletedContract | null = null;
+let current: DeletedNotice | null = null;
 let unread = true;
 const listeners = new Set<() => void>();
 
@@ -59,12 +66,17 @@ export function subscribeDeletedContract(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** O aviso pendente; a primeira leitura depois de um `store` tira do `sessionStorage`. */
-export function deletedContractSnapshot(storage: KeyValueStorage): DeletedContract | null {
+/**
+ * O aviso pendente; a primeira leitura depois de um `store` tira do
+ * `sessionStorage` e marca a hora em que ele some.
+ */
+export function deletedContractSnapshot(storage: KeyValueStorage, now: number = Date.now()): DeletedNotice | null {
   if (unread) {
     unread = false;
-    current = takeDeletedContract(storage);
+    const taken = takeDeletedContract(storage);
+    current = taken && { ...taken, dismissAt: now + DELETED_NOTICE_MS };
   }
+  if (current && now >= current.dismissAt) current = null;
   return current;
 }
 

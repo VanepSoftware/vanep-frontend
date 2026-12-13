@@ -15,15 +15,27 @@ type UndoToastProps = {
   busy?: boolean;
   /** O erro do "Desfazer", no lugar da mensagem. */
   error?: string | null;
+  /** A hora (`Date.now()`) em que o aviso some; sem ela, 10 s depois de aparecer. */
+  dismissAt?: number;
 };
 
 /** O aviso fixo embaixo, com "Desfazer". */
-export function UndoToast({ message, undoLabel, dismissLabel, onUndo, onDismiss, busy = false, error = null }: UndoToastProps) {
+export function UndoToast({
+  message,
+  undoLabel,
+  dismissLabel,
+  onUndo,
+  onDismiss,
+  busy = false,
+  error = null,
+  dismissAt,
+}: UndoToastProps) {
   useEffect(() => {
     if (busy || error) return;
-    const timer = setTimeout(onDismiss, VISIBLE_FOR_MS);
+    const delay = dismissAt === undefined ? VISIBLE_FOR_MS : Math.max(0, dismissAt - Date.now());
+    const timer = setTimeout(onDismiss, delay);
     return () => clearTimeout(timer);
-  }, [busy, error, onDismiss]);
+  }, [busy, error, onDismiss, dismissAt]);
 
   return (
     <div
