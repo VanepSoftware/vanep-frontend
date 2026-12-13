@@ -13,23 +13,20 @@ const texts = t("admin").contracts.filters;
 
 type StatusSelectProps = {
   draft: ContractFilters;
-  /** O número de "Precisam de ação"; `null` sem contador. */
-  needsActionCount: number | null;
   onChange: (filters: ContractFilters) => void;
 };
 
 /**
  * O Status do painel: um select que abre a lista e deixa marcar vários,
- * com "Precisam de ação" no topo e os status agrupados (design D5).
+ * com os status agrupados (design D5).
  */
-export function StatusSelect({ draft, needsActionCount, onChange }: StatusSelectProps) {
+export function StatusSelect({ draft, onChange }: StatusSelectProps) {
   const labelId = useId();
   const listId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const summary = statusChipValue(draft);
 
-  const toggleNeedsAction = () => onChange({ ...draft, needsAction: !draft.needsAction });
   const toggle = (situation: ContractSituation) => onChange(toggleSituation(draft, situation));
 
   const onListKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
@@ -78,10 +75,9 @@ export function StatusSelect({ draft, needsActionCount, onChange }: StatusSelect
             aria-labelledby={labelId}
             onKeyDown={onListKeyDown}
           >
-            <Option label={texts.needsAction} count={needsActionCount} selected={draft.needsAction} onToggle={toggleNeedsAction} />
             {SITUATION_GROUPS.map(({ group, situations }) => (
               <li key={group} role="presentation">
-                <p className="mt-1 border-t border-border px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                <p className="mt-1 border-t border-border px-2 pt-2 pb-1 [li:first-child>&]:mt-0 [li:first-child>&]:border-t-0 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                   {texts.groups[group]}
                 </p>
                 <ul role="group" aria-label={texts.groups[group]}>
@@ -103,17 +99,7 @@ export function StatusSelect({ draft, needsActionCount, onChange }: StatusSelect
   );
 }
 
-function Option({
-  label,
-  count,
-  selected,
-  onToggle,
-}: {
-  label: string;
-  count?: number | null;
-  selected: boolean;
-  onToggle: () => void;
-}) {
+function Option({ label, selected, onToggle }: { label: string; selected: boolean; onToggle: () => void }) {
   return (
     <li
       role="option"
@@ -135,11 +121,6 @@ function Option({
         {selected && <CheckIcon className="size-3" strokeWidth={3} />}
       </span>
       <span className="flex-1">{label}</span>
-      {count != null && count > 0 && (
-        <span className="inline-flex h-5 min-w-5.5 items-center justify-center rounded-full bg-brand-soft px-1.5 text-xs font-semibold text-brand-strong">
-          {count}
-        </span>
-      )}
     </li>
   );
 }

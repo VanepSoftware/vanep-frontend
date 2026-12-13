@@ -16,8 +16,6 @@ type FilterPanelProps = {
   onOpenChange: (open: boolean) => void;
   /** Os filtros aplicados: o painel abre com uma cópia (rascunho). */
   applied: ContractFilters;
-  /** O número de "Precisam de ação"; `null` sem contador. */
-  needsActionCount: number | null;
   onApply: (filters: ContractFilters) => void;
 };
 
@@ -25,7 +23,7 @@ type FilterPanelProps = {
  * O painel lateral "Filtros" (design D5 e D17). Trabalha num rascunho: só
  * "Aplicar filtros" muda a lista; fechar de outro jeito descarta.
  */
-export function FilterPanel({ open, onOpenChange, applied, needsActionCount, onApply }: FilterPanelProps) {
+export function FilterPanel({ open, onOpenChange, applied, onApply }: FilterPanelProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -34,18 +32,14 @@ export function FilterPanel({ open, onOpenChange, applied, needsActionCount, onA
           aria-describedby={undefined}
           className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-background shadow-2xl outline-none"
         >
-          {open && <PanelBody applied={applied} needsActionCount={needsActionCount} onApply={onApply} />}
+          {open && <PanelBody applied={applied} onApply={onApply} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function PanelBody({
-  applied,
-  needsActionCount,
-  onApply,
-}: Pick<FilterPanelProps, "applied" | "needsActionCount" | "onApply">) {
+function PanelBody({ applied, onApply }: Pick<FilterPanelProps, "applied" | "onApply">) {
   const [draft, setDraft] = useState(applied);
   const count = activeFilterCount(draft);
 
@@ -67,7 +61,7 @@ function PanelBody({
       </header>
 
       <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
-        <StatusSelect draft={draft} needsActionCount={needsActionCount} onChange={setDraft} />
+        <StatusSelect draft={draft} onChange={setDraft} />
 
         <DriverCombobox value={draft.driver} onChange={(driver) => setDraft({ ...draft, driver })} />
 

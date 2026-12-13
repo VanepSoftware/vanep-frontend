@@ -14,13 +14,13 @@ import {
   clearFilters,
   dateColumnLabel,
   filtersHref,
-  isLandingQuery,
   listEmptyState,
   listFooter,
   listQuery,
   parseFilters,
   removeFilter,
   searchSummary,
+  showNeedsAction,
 } from "@/lib/admin/contracts/filters";
 import { contractProblemMessage } from "@/lib/admin/contracts/messages";
 import { contractRow } from "@/lib/admin/contracts/row";
@@ -35,6 +35,7 @@ import { ContractTable } from "./_components/contract-table";
 import { FilterButton, FilterChips } from "./_components/filter-bar";
 import { FilterPanel } from "./_components/filter-panel";
 import { EmptyCard, ListEmpty } from "./_components/list-empty";
+import { ViewToggle } from "./_components/view-toggle";
 
 const list = t("admin").contracts.list;
 
@@ -55,45 +56,33 @@ function useContractListParams() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const query = searchParams.toString();
-  const params = useMemo(() => new URLSearchParams(query), [query]);
-  const filters = useMemo(() => parseFilters(params), [params]);
+  const filters = useMemo(() => parseFilters(new URLSearchParams(query)), [query]);
 
-  /** Filtros e páginas entram no histórico; a busca, digitada letra a letra, e a abertura substituem. */
   const push = useCallback((next: ContractFilters) => router.push(filtersHref(next), { scroll: false }), [router]);
   const replace = useCallback(
     (next: ContractFilters) => router.replace(filtersHref(next), { scroll: false }),
     [router],
   );
 
-  return { filters, landing: isLandingQuery(params), push, replace };
+  return { filters, push, replace };
 }
 
-/**
- * Aberta sem parâmetros, a lista espera o contador: com algo em "Precisam de
- * ação", vai para lá; senão, para a lista inteira (design D5, abertura).
- */
-function useLanding(landing: boolean, replace: (filters: ContractFilters) => void) {
+function useNeedsActionCount(): number | null {
   const { count, ensureFresh } = useContractActionCount();
 
   useEffect(() => ensureFresh(), [ensureFresh]);
-
-  useEffect(() => {
-    if (!landing || count.status === "loading") return;
-    const hasWork = count.status === "ready" && count.count > 0;
-    replace(hasWork ? { ...EMPTY_FILTERS, needsAction: true } : EMPTY_FILTERS);
-  }, [landing, count, replace]);
 
   return count.status === "ready" ? count.count : null;
 }
 
 function ContractList() {
-  const { filters, landing, push, replace } = useContractListParams();
-  const needsActionCount = useLanding(landing, replace);
+  const { filters, push, replace } = useContractListParams();
+  const needsActionCount = useNeedsActionCount();
   const [panelOpen, setPanelOpen] = useState(false);
 
   // O "agora" das datas relativas; o `updatedFrom` só muda à meia-noite, então a URL fica estável.
   const now = new Date();
-  const url = landing ? null : contractsUrl(listQuery(filters, now));
+  const url = contractsUrl(listQuery(filters, now));
   const { state, reload } = useJsonResource<unknown>(url);
   const data = useMemo(() => (state.status === "ready" ? parseSpringPage<Contract>(state.data) : null), [state]);
 
@@ -110,7 +99,7 @@ function ContractList() {
 
   const emptyAction = () => {
     if (emptyState === "search") replace({ ...filters, q: "", page: 0 });
-    else if (emptyState === "filters") push(clearFilters(filters));
+    else if (emptyState === "filters") push({ ...EMPTY_FILTERS, q: filters.q });
     else push(EMPTY_FILTERS);
   };
 
@@ -129,6 +118,11 @@ function ContractList() {
           placeholder={list.searchPlaceholder}
           clearLabel={list.clearSearch}
           className="w-96"
+        />
+        <ViewToggle
+          needsAction={filters.needsAction}
+          count={needsActionCount}
+          onChange={(needsAction) => push(showNeedsAction(filters, needsAction))}
         />
         <div className="ml-auto">
           <FilterButton filters={filters} onOpen={() => setPanelOpen(true)} onClear={() => push(clearFilters(filters))} />
@@ -168,7 +162,6 @@ function ContractList() {
         open={panelOpen}
         onOpenChange={setPanelOpen}
         applied={filters}
-        needsActionCount={needsActionCount}
         onApply={(next) => {
           setPanelOpen(false);
           push(next);

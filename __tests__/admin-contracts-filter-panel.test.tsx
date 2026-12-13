@@ -12,9 +12,7 @@ function respond(body: unknown) {
 function renderPanel(applied: ContractFilters = EMPTY_FILTERS) {
   const onApply = vi.fn();
   const onOpenChange = vi.fn();
-  render(
-    <FilterPanel open onOpenChange={onOpenChange} applied={applied} needsActionCount={5} onApply={onApply} />,
-  );
+  render(<FilterPanel open onOpenChange={onOpenChange} applied={applied} onApply={onApply} />);
   return { onApply, onOpenChange };
 }
 
@@ -39,20 +37,19 @@ describe("FilterPanel", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens with the applied filters and the shortcut count", () => {
+  it("opens with the applied filters, without the list toggle", () => {
     renderPanel({ ...EMPTY_FILTERS, needsAction: true, updated: "7d" });
     const dialog = screen.getByRole("dialog", { name: /Filtros/ });
     expect(within(dialog).queryAllByRole("checkbox")).toHaveLength(0);
-    expect(within(dialog).getByRole("button", { name: "Status Precisam de ação" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Status Todos os status" })).toBeTruthy();
     expect(isChecked(within(dialog).getByRole("radio", { name: "Últimos 7 dias" }))).toBe(true);
 
     openStatus();
     const listbox = screen.getByRole("listbox", { name: "Status" });
     expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
-    expect(isSelected(status(/Precisam de ação/))).toBe(true);
-    expect(within(status(/Precisam de ação/)).getByText("5")).toBeTruthy();
+    expect(within(listbox).queryByRole("option", { name: /Precisam de ação/ })).toBeNull();
     expect(within(listbox).getByRole("group", { name: "Em andamento" })).toBeTruthy();
-    expect(within(listbox).getAllByRole("option")).toHaveLength(16);
+    expect(within(listbox).getAllByRole("option")).toHaveLength(15);
   });
 
   it("applies the draft once, back on the first page", () => {
