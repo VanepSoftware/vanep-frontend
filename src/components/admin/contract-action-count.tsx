@@ -11,7 +11,6 @@ const FRESH_FOR_MS = 15_000;
 
 export type ContractActionCount =
   | { status: "loading" }
-  /** Sem permissão ou fora do ar: o menu fica sem número, e a lista abre sem o atalho. */
   | { status: "unavailable" }
   | { status: "ready"; count: number };
 
@@ -31,7 +30,7 @@ const CountContext = createContext<CountState>({
 
 /**
  * Quantos contratos estão em "Precisam de ação" (design D7), uma leitura para o
- * painel todo: o menu, a abertura da lista e a opção do painel de filtros usam a mesma.
+ * painel todo: o menu e o toggle da lista usam a mesma.
  */
 export function ContractActionCountProvider({ children }: { children: React.ReactNode }) {
   const [count, setCount] = useState<ContractActionCount>({ status: "loading" });
@@ -64,6 +63,7 @@ export function ContractActionCountProvider({ children }: { children: React.Reac
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       inFlight.current?.abort();
+      requestedAt.current = 0;
     };
   }, [ensureFresh]);
 
