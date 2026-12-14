@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { useDriverReviewCounts } from "@/components/admin/driver-review-counts";
 import { interpolate, t } from "@/lib/l10n";
 
 const sidebar = t("admin").sidebar;
 const queue = t("admin").driverReview.queue;
 
-type NavItem = { href: string; label: string; badge?: "driverReview" };
+type NavItem = { href: string; label: string; badge?: "driverReview" | "contracts" };
 
 type NavGroup = {
   label: string;
@@ -21,7 +22,8 @@ const groups: NavGroup[] = [
     label: sidebar.sectionLabel,
     items: [
       { href: "/admin/clients", label: sidebar.clients },
-      { href: "/admin/drivers", label: sidebar.drivers, badge: "driverReview" }
+      { href: "/admin/drivers", label: sidebar.drivers, badge: "driverReview" },
+      { href: "/admin/contracts", label: sidebar.contracts, badge: "contracts" }
     ]
   },
   {
@@ -33,18 +35,22 @@ const groups: NavGroup[] = [
   }
 ];
 
-/** Quantos motoristas precisam de ação do admin; nada quando é zero ou sem permissão. */
+/** O número do item: quantos precisam de ação; nada quando é zero ou sem permissão. */
 function useBadge(item: NavItem): number {
   const { counts } = useDriverReviewCounts();
-  if (item.badge !== "driverReview" || !counts) return 0;
-  return counts.badge;
+  const { count: contracts } = useContractActionCount();
+  if (item.badge === "driverReview") return counts?.badge ?? 0;
+  if (item.badge === "contracts") return contracts.status === "ready" ? contracts.count : 0;
+  return 0;
 }
 
-function NavBadge({ count, active }: { count: number; active: boolean }) {
-  if (count <= 0) return null;
+const BADGE_LABEL = { driverReview: queue.badgeLabel, contracts: sidebar.contractsBadgeLabel } as const;
+
+function NavBadge({ item, count, active }: { item: NavItem; count: number; active: boolean }) {
+  if (count <= 0 || !item.badge) return null;
   return (
     <span
-      aria-label={interpolate(queue.badgeLabel, { count })}
+      aria-label={interpolate(BADGE_LABEL[item.badge], { count })}
       className={`inline-flex h-5 min-w-5.5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
         active ? "bg-brand text-brand-foreground" : "bg-brand-soft text-brand-strong"
       }`}
@@ -69,7 +75,7 @@ function NavLink({ item, pathname, compact }: { item: NavItem; pathname: string;
       }`}
     >
       {item.label}
-      <NavBadge count={badge} active={active} />
+      <NavBadge item={item} count={badge} active={active} />
     </Link>
   );
 }

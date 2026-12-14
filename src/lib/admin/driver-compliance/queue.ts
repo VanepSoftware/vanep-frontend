@@ -1,3 +1,4 @@
+import { type SpringPage, parseSpringPage } from "@/lib/admin/spring-page";
 import { interpolate, plural, t } from "@/lib/l10n";
 
 import {
@@ -37,31 +38,10 @@ export function parsePageIndex(value: string | null): number {
   return Number.isInteger(page) && page > 0 ? page : 0;
 }
 
-export type QueuePage = {
-  content: DriverComplianceRow[];
-  page: number;
-  totalPages: number;
-  totalElements: number;
-};
+export type QueuePage = SpringPage<DriverComplianceRow>;
 
-/**
- * O `Page` do Spring serializado direto (`number`, `totalPages`) ou como DTO
- * (`page: {number, totalPages}`), o formato que o Spring Data recomenda.
- */
 export function parseQueuePage(data: unknown): QueuePage {
-  const raw = (data ?? {}) as {
-    content?: DriverComplianceRow[];
-    number?: number;
-    totalPages?: number;
-    totalElements?: number;
-    page?: { number?: number; totalPages?: number; totalElements?: number };
-  };
-  return {
-    content: raw.content ?? [],
-    page: raw.page?.number ?? raw.number ?? 0,
-    totalPages: raw.page?.totalPages ?? raw.totalPages ?? 0,
-    totalElements: raw.page?.totalElements ?? raw.totalElements ?? 0,
-  };
+  return parseSpringPage<DriverComplianceRow>(data);
 }
 
 /** O número da aba. Em "Aguardando aprovação", só os que esperam o admin. */
