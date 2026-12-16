@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo } from "react";
 
 import { useDriverReviewCounts } from "@/components/admin/driver-review-counts";
+import { ListPager } from "@/components/admin/list-pager";
 import { LoadError } from "@/components/admin/load-error";
+import { SearchBox } from "@/components/admin/search-box";
 import { Chip } from "@/components/ui/chip";
 import { todayInSaoPaulo } from "@/lib/admin/driver-compliance/format";
 import { problemMessage } from "@/lib/admin/driver-compliance/messages";
@@ -32,7 +34,6 @@ const messages = t("admin").driverReview;
 const queue = messages.queue;
 
 const PAGE_SIZE = 20;
-const SEARCH_DEBOUNCE_MS = 300;
 const ROW_GRID =
   "grid grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_150px_170px_56px_130px_24px] items-center gap-4 px-5";
 
@@ -122,7 +123,12 @@ function DriverQueue() {
           <h1 className="font-display text-2xl font-bold text-foreground">{queue.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{queue.description}</p>
         </div>
-        <SearchBox initial={search} onSearch={replaceSearch} />
+        <SearchBox
+          initial={search}
+          onSearch={replaceSearch}
+          label={queue.searchLabel}
+          placeholder={queue.searchPlaceholder}
+        />
       </header>
 
       <nav aria-label={queue.tabsLabel} className="mb-4 flex flex-wrap gap-2">
@@ -148,48 +154,17 @@ function DriverQueue() {
             rows={data ? data.content : null}
           />
           {data && (
-            <QueueFooter
+            <ListPager
               text={queueFooter(view, search, data.totalElements, counts)}
               page={data.page}
               totalPages={data.totalPages}
               onPage={goToPage}
+              labels={messages}
             />
           )}
         </div>
       )}
     </section>
-  );
-}
-
-function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
-  const [value, setValue] = useState(initial);
-  const [syncedInitial, setSyncedInitial] = useState(initial);
-
-  // A URL mudou por fora (voltar do navegador): o campo acompanha, sem perder o foco.
-  if (initial !== syncedInitial) {
-    setSyncedInitial(initial);
-    if (value.trim() !== initial) setValue(initial);
-  }
-
-  useEffect(() => {
-    const q = value.trim();
-    if (q === initial) return;
-    const timer = setTimeout(() => onSearch(q), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [value, initial, onSearch]);
-
-  return (
-    <label className="flex h-10 w-80 max-w-full items-center gap-2 rounded-[10px] border border-border bg-background px-3 text-sm text-muted-foreground focus-within:border-brand">
-      <SearchIcon />
-      <span className="sr-only">{queue.searchLabel}</span>
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder={queue.searchPlaceholder}
-        className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
-      />
-    </label>
   );
 }
 
@@ -342,53 +317,6 @@ function QueueRow({
         <ChevronIcon />
       </Link>
     </li>
-  );
-}
-
-function QueueFooter({
-  text,
-  page,
-  totalPages,
-  onPage,
-}: {
-  text: string;
-  page: number;
-  totalPages: number;
-  onPage: (page: number) => void;
-}) {
-  const pages = Math.max(totalPages, 1);
-  const button =
-    "h-[34px] rounded-lg border border-border bg-background px-3 text-foreground transition-colors duration-150 hover:border-border-strong hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
-
-  return (
-    <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span>{text}</span>
-      {pages > 1 && (
-        <span className="flex items-center gap-3">
-          <button type="button" className={button} disabled={page === 0} onClick={() => onPage(page - 1)}>
-            {messages.previous}
-          </button>
-          <span>{interpolate(messages.pageInfo, { page: page + 1, total: pages })}</span>
-          <button
-            type="button"
-            className={button}
-            disabled={page + 1 >= pages}
-            onClick={() => onPage(page + 1)}
-          >
-            {messages.next}
-          </button>
-        </span>
-      )}
-    </footer>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg className="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
   );
 }
 

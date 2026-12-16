@@ -22,7 +22,8 @@ jobs:
         github.event.deployment_status.state == 'failure' ||
         github.event.deployment_status.state == 'error'
       )
-    runs-on: ubuntu-latest
+    # Só curl + jq: runner de 1 vCPU.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: "Notifica #alertas-deploys"
