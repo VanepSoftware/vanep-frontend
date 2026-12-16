@@ -271,6 +271,29 @@ const ptBR = {
     back: "← Voltar para o início",
   },
 
+  deeplink: {
+    metaTitle: "Abra no app Vanep",
+    eyebrow: "Link do app Vanep",
+    title: "Este link abre no app Vanep",
+    openHint:
+      "Abra este link no celular em que o app Vanep está instalado. Se ele não abriu sozinho, toque de novo no link pela mensagem ou pelo e-mail.",
+    codeLabel: "Código do convite",
+    codeHint: "Se preferir, digite este código no app.",
+    storesSoon: "Em breve nas lojas",
+    backHome: "Conhecer a Vanep",
+    descriptions: {
+      familyInvite: "Você recebeu um convite do motorista para entrar no grupo da van.",
+      assistantInvite: "Você recebeu um convite para ser assistente de bordo de uma van.",
+      conversation: "Você tem uma conversa esperando no app.",
+      serviceRequest: "Há uma solicitação de transporte esperando por você no app.",
+      proposal: "Há uma proposta de transporte esperando por você no app.",
+      contract: "Há um contrato esperando por você no app.",
+      driverStatus: "A análise do seu cadastro de motorista foi atualizada.",
+      driverDocuments: "Há documentos do seu cadastro de motorista para revisar.",
+      home: "Abra o app Vanep para continuar.",
+    },
+  },
+
   admin: {
     metaTitle: "Painel administrativo",
     shortLabel: "Admin",
