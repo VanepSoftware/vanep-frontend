@@ -196,6 +196,14 @@ describe("api-problem", () => {
       ).toBe(clientsMessages.editConflict);
       expect(
         clientEditErrorMessage(
+          normalizeApiProblem(
+            { code: ApiErrorCodes.USER_PROFILE_EMAIL_RESEND_COOLDOWN, detail: "Da API" },
+            409,
+          ),
+        ),
+      ).toBe(clientsMessages.emailResendCooldown);
+      expect(
+        clientEditErrorMessage(
           normalizeApiProblem({ code: "client.other", detail: "Detalhe da API" }, 400),
         ),
       ).toBe("Detalhe da API");

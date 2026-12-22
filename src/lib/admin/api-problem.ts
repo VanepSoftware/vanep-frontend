@@ -91,6 +91,7 @@ export const ApiErrorCodes = {
   USER_PROFILE_NAME_COOLDOWN: "user.profile.name.cooldown",
   USER_PROFILE_PHONE_COOLDOWN: "user.profile.phone.cooldown",
   USER_PROFILE_EMAIL_COOLDOWN: "user.profile.email.cooldown",
+  USER_PROFILE_EMAIL_RESEND_COOLDOWN: "user.profile.email.resend.cooldown",
   USER_PROFILE_FIELD_NULL: "user.profile.field.null",
   USER_PROFILE_PHONE_BLANK: "user.profile.phone.blank",
   USER_PROFILE_EMAIL_SAME: "user.profile.email.same",
