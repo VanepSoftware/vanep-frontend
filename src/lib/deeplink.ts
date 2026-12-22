@@ -1,4 +1,22 @@
-export const IOS_BUNDLE_ID = "com.vanep.vanepMobile";
+import { isStagingSite } from "./site-env";
+
+type Env = Record<string, string | undefined>;
+
+const PRODUCTION_IOS_BUNDLE_ID = "com.vanep.vanepMobile";
+
+const PRODUCTION_ANDROID_APP = {
+  packageName: "com.vanep.vanep_mobile",
+  sha256Fingerprints: [
+    "89:9B:A7:C1:0C:23:40:5F:EC:4B:CD:19:5E:A9:B4:BC:C0:36:11:CF:49:D2:78:9B:8E:14:28:35:C4:84:09:56",
+    "28:12:34:C0:C9:08:27:58:1B:72:A6:A8:A0:A6:A7:05:3E:95:1B:52:65:66:4F:18:33:79:6D:3B:62:D9:07:1C",
+  ],
+};
+
+const STAGING_ANDROID_PACKAGE = "com.vanep.vanep_mobile.staging";
+
+const SHA256_FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
+export type AndroidApp = { packageName: string; sha256Fingerprints: string[] };
 
 export const APP_LINK_PATHS = ["/deeplink/*", "/convite/*"] as const;
 
@@ -44,20 +62,60 @@ export function deeplinkTargetOf(segments: readonly string[]): DeeplinkTarget {
   return { kind };
 }
 
-export function appleTeamIdFromEnv(env: Record<string, string | undefined>): string | null {
+export function appleTeamIdFromEnv(env: Env): string | null {
   const teamId = env.APPLE_TEAM_ID?.trim();
   return teamId ? teamId : null;
 }
 
-export function appleAppSiteAssociation(teamId: string) {
+/** Em staging não há padrão: o bundle de produção não pode abrir os links de staging. */
+export function iosBundleIdFromEnv(env: Env): string | null {
+  const bundleId = env.VANEP_IOS_BUNDLE_ID?.trim();
+  if (bundleId) return bundleId;
+  return isStagingSite(env) ? null : PRODUCTION_IOS_BUNDLE_ID;
+}
+
+export function appleAppSiteAssociation(teamId: string, bundleId: string) {
   return {
     applinks: {
       details: [
         {
-          appIDs: [`${teamId}.${IOS_BUNDLE_ID}`],
+          appIDs: [`${teamId}.${bundleId}`],
           components: APP_LINK_PATHS.map((path) => ({ "/": path })),
         },
       ],
     },
   };
+}
+
+function fingerprintsFromEnv(env: Env): string[] {
+  const fingerprints = (env.VANEP_ANDROID_SHA256_FINGERPRINTS ?? "")
+    .split(",")
+    .map((fingerprint) => fingerprint.trim().toUpperCase())
+    .filter(Boolean);
+  if (fingerprints.some((fingerprint) => !SHA256_FINGERPRINT.test(fingerprint))) {
+    throw new Error(
+      "VANEP_ANDROID_SHA256_FINGERPRINTS inválida: use SHA-256 no formato AA:BB:..., separados por vírgula.",
+    );
+  }
+  return [...new Set(fingerprints)];
+}
+
+export function androidAppFromEnv(env: Env): AndroidApp | null {
+  if (!isStagingSite(env)) return PRODUCTION_ANDROID_APP;
+  const sha256Fingerprints = fingerprintsFromEnv(env);
+  if (sha256Fingerprints.length === 0) return null;
+  return { packageName: STAGING_ANDROID_PACKAGE, sha256Fingerprints };
+}
+
+export function assetLinks(app: AndroidApp) {
+  return [
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: app.packageName,
+        sha256_cert_fingerprints: app.sha256Fingerprints,
+      },
+    },
+  ];
 }

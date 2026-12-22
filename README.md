@@ -59,6 +59,22 @@ Acesse [http://localhost:3000](http://localhost:3000).
 | `AUTH_OAUTH_CLIENT_ID` | ID do cliente OAuth público (PKCE). Deve bater com `VANEP_OAUTH_CLIENT_ID` no backend. Default: `vanep-frontend` |
 | `AUTH_SECRET` | Segredo para assinar o JWT de sessão do NextAuth. Gerar com `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | URL pública deste frontend. Dev: `http://localhost:3000` |
+| `VANEP_SITE_ENV` | `staging` ou `production` (vazio = `production`) |
+| `VANEP_ANDROID_SHA256_FINGERPRINTS` | Só staging: SHA-256 do app `.staging`, separados por vírgula |
+| `APPLE_TEAM_ID` | Liga o AASA (Universal Links). Vazio = 404 |
+| `VANEP_IOS_BUNDLE_ID` | Bundle do app iOS. Vazio = `com.vanep.vanepMobile` em produção e AASA desligado em staging |
+
+### Ambientes
+
+| | Staging | Produção |
+| --- | --- | --- |
+| Site | `https://staging.vanep.com.br` | `https://www.vanep.com.br` |
+| API (`AUTH_URL`) | `https://api-staging.vanep.com.br` | `https://api.vanep.com.br` |
+| `VANEP_SITE_ENV` | `staging` | `production` ou vazio |
+| Indexação | `noindex` e `robots.txt` bloqueando | indexável |
+| `assetlinks.json` | `com.vanep.vanep_mobile.staging` | `com.vanep.vanep_mobile` |
+
+As variáveis valem no build: depois de mudar na Vercel, faça um redeploy. O nome do projeto (ou environment) de staging na Vercel deve conter `staging`, para o aviso do Slack usar o ambiente certo.
 
 > O callback `${NEXTAUTH_URL}/api/auth/callback/vanep` precisa estar configurado no backend em `VANEP_OAUTH_REDIRECT_URIS`.
 
