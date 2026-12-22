@@ -348,15 +348,13 @@ it("preserves client editing and reports validation and API failures", async () 
   fireEvent.click(await screen.findByRole("button", { name: m.edit }));
   fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
   await screen.findByText(m.noChanges);
-  fireEvent.change(screen.getByLabelText(m.ratingLabel), { target: { value: "6" } });
-  fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
-  await screen.findByText(m.invalidRating);
-  fireEvent.change(screen.getByLabelText(m.ratingLabel), { target: { value: "4" } });
+  expect(screen.queryByRole("spinbutton")).toBeNull();
   fireEvent.change(screen.getByLabelText(m.nameLabel), { target: { value: "Nome editado" } });
   fireEvent.change(screen.getByLabelText(m.emailLabel), { target: { value: "editado@example.test" } });
   fireEvent.click(screen.getByLabelText(m.activeLabel));
   for (const [nextOutcome, message] of [
     [{ status: 409, code: "client.email.duplicate" }, m.editConflict],
+    [{ status: 409, code: "user.profile.email.resend.cooldown" }, m.emailResendCooldown],
     [{ status: 403, code: "auth.forbidden" }, m.editForbidden],
     [{ status: 404, code: "client.not_found" }, m.editNotFound],
     [{ status: 500 }, m.editError],
@@ -370,10 +368,46 @@ it("preserves client editing and reports validation and API failures", async () 
   outcome = { status: 204 };
   fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(JSON.parse(fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")![1]!.body as string)).toEqual({ name: "Nome editado", email: "editado@example.test", rating: 4, active: false });
+  expect(JSON.parse(fetchMock.mock.calls.find(([, options]) => options?.method === "PATCH")![1]!.body as string)).toEqual({ name: "Nome editado", email: "editado@example.test", active: false });
   fireEvent.click(await screen.findByRole("button", { name: m.edit }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("common").cancel }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("tells the admin that a new e-mail still has to be confirmed", async () => {
+  const m = messages.clients;
+  const sent = m.emailConfirmationSent.replace("{email}", "novo@example.test");
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(json(page([record])))));
+  render(<Clients />);
+
+  fireEvent.click(await screen.findByRole("button", { name: m.edit }));
+  expect(screen.getByLabelText(m.emailLabel).getAttribute("aria-describedby")).toBe(
+    screen.getByText(m.emailHint).id,
+  );
+  fireEvent.change(screen.getByLabelText(m.emailLabel), { target: { value: " novo@example.test " } });
+  fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
+  expect((await screen.findByRole("status")).textContent).toContain(sent);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: t("common").close }));
+  expect(screen.queryByText(sent)).toBeNull();
+});
+
+it("does not mention a confirmation when the e-mail was not changed", async () => {
+  const m = messages.clients;
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(json(page([record])))));
+  render(<Clients />);
+
+  fireEvent.click(await screen.findByRole("button", { name: m.edit }));
+  fireEvent.change(screen.getByLabelText(m.emailLabel), { target: { value: "novo@example.test" } });
+  fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
+  await screen.findByRole("status");
+
+  fireEvent.click(await screen.findByRole("button", { name: m.edit }));
+  fireEvent.change(screen.getByLabelText(m.nameLabel), { target: { value: "Nome editado" } });
+  fireEvent.submit(screen.getByRole("button", { name: m.save }).closest("form")!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("status")).toBeNull();
 });
 
 it("preserves photo validation, upload errors and successful refresh", async () => {
