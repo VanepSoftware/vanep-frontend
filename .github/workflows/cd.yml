@@ -1,10 +1,10 @@
 name: CD
 
-# Produção e staging são publicados pela Vercel a partir da main. Cada deploy abre um
-# GitHub Deployment (o flag production_environment vem false; o nome do environment é
-# que separa). Com um projeto só o nome é "Production"; com mais de um projeto no
-# mesmo repositório a Vercel acrescenta o nome do projeto ("Production – <projeto>").
-# Staging é reconhecido por ter "staging" no nome do projeto ou do environment.
+# O site é publicado pela Vercel. Cada deploy abre um GitHub Deployment no
+# environment "Production" (o flag production_environment vem false; o nome é
+# que separa de "Preview"). A staging publica
+# como "Preview" em staging.vanep.com.br. A main é a produção e, por enquanto,
+# não publica (vercel.json e o Ignored Build Step do projeto).
 # Avisa success, failure e error. pending, in_progress, queued e inactive
 # não geram mensagem. O git pull no runner self-hosted saiu: o site não é
 # servido daquela máquina.
@@ -18,10 +18,9 @@ jobs:
   notify:
     name: Avisa no Slack
     if: >-
-      !startsWith(github.event.deployment.environment, 'Preview') &&
       (
-        startsWith(github.event.deployment.environment, 'Production') ||
-        contains(github.event.deployment.environment, 'staging')
+        github.event.deployment.environment == 'Production' ||
+        startsWith(github.event.deployment.environment, 'Preview')
       ) &&
       (
         github.event.deployment_status.state == 'success' ||
@@ -35,7 +34,7 @@ jobs:
       - name: "Notifica #alertas-deploys"
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOYS }}
-          AMBIENTE: ${{ contains(github.event.deployment.environment, 'staging') && 'staging (site)' || 'produção (site)' }}
+          AMBIENTE: ${{ github.event.deployment.environment == 'Production' && 'produção (site)' || 'staging (site)' }}
           RESULTADO: ${{ github.event.deployment_status.state }}
           VERSAO: ${{ github.event.deployment.sha }}
           REPO: ${{ github.repository }}
