@@ -121,6 +121,20 @@ describe("assetlinks.json", () => {
   const fingerprintA = Array(32).fill("AB").join(":");
   const fingerprintB = Array(32).fill("0C").join(":");
 
+  const officialFingerprints = [
+    "89:9B:A7:C1:0C:23:40:5F:EC:4B:CD:19:5E:A9:B4:BC:C0:36:11:CF:49:D2:78:9B:8E:14:28:35:C4:84:09:56",
+    "28:12:34:C0:C9:08:27:58:1B:72:A6:A8:A0:A6:A7:05:3E:95:1B:52:65:66:4F:18:33:79:6D:3B:62:D9:07:1C",
+  ];
+  const statementFor = (packageName: string, fingerprints: string[]) => ({
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: {
+      namespace: "android_app",
+      package_name: packageName,
+      sha256_cert_fingerprints: fingerprints,
+    },
+  });
+  const officialStatement = statementFor("com.vanep.vanep_mobile", officialFingerprints);
+
   afterEach(() => vi.unstubAllEnvs());
 
   it("answers production with the published app and its two fingerprints", async () => {
@@ -128,32 +142,17 @@ describe("assetlinks.json", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(await response.json()).toEqual([
-      {
-        relation: ["delegate_permission/common.handle_all_urls"],
-        target: {
-          namespace: "android_app",
-          package_name: "com.vanep.vanep_mobile",
-          sha256_cert_fingerprints: [
-            "89:9B:A7:C1:0C:23:40:5F:EC:4B:CD:19:5E:A9:B4:BC:C0:36:11:CF:49:D2:78:9B:8E:14:28:35:C4:84:09:56",
-            "28:12:34:C0:C9:08:27:58:1B:72:A6:A8:A0:A6:A7:05:3E:95:1B:52:65:66:4F:18:33:79:6D:3B:62:D9:07:1C",
-          ],
-        },
-      },
-    ]);
+    expect(await response.json()).toEqual([officialStatement]);
   });
 
   it("ignores staging fingerprints in production", async () => {
     vi.stubEnv("VANEP_SITE_ENV", "production");
     vi.stubEnv("VANEP_ANDROID_SHA256_FINGERPRINTS", fingerprintA);
 
-    const [statement] = await getAssetLinks().json();
-
-    expect(statement.target.package_name).toBe("com.vanep.vanep_mobile");
-    expect(statement.target.sha256_cert_fingerprints).not.toContain(fingerprintA);
+    expect(await getAssetLinks().json()).toEqual([officialStatement]);
   });
 
-  it("answers staging with the staging app and the fingerprints from env", async () => {
+  it("adds the staging app to the official one when staging has its fingerprints", async () => {
     vi.stubEnv("VANEP_SITE_ENV", "staging");
     vi.stubEnv(
       "VANEP_ANDROID_SHA256_FINGERPRINTS",
@@ -161,19 +160,23 @@ describe("assetlinks.json", () => {
     );
 
     const response = getAssetLinks();
-    const statements = await response.json();
 
     expect(response.status).toBe(200);
-    expect(statements).toHaveLength(1);
-    expect(statements[0].target.package_name).toBe("com.vanep.vanep_mobile.staging");
-    expect(statements[0].target.sha256_cert_fingerprints).toEqual([fingerprintA, fingerprintB]);
+    expect(await response.json()).toEqual([
+      officialStatement,
+      statementFor("com.vanep.vanep_mobile.staging", [fingerprintA, fingerprintB]),
+    ]);
   });
 
-  it("answers 404 in staging without fingerprints instead of authorizing the production app", () => {
+  it("keeps the official app in staging while there are no staging fingerprints", async () => {
     vi.stubEnv("VANEP_SITE_ENV", "staging");
     vi.stubEnv("VANEP_ANDROID_SHA256_FINGERPRINTS", " ");
 
-    expect(getAssetLinks().status).toBe(404);
+    const response = getAssetLinks();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual([officialStatement]);
   });
 
   it("fails on a malformed fingerprint", () => {

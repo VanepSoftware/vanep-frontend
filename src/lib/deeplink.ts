@@ -100,22 +100,24 @@ function fingerprintsFromEnv(env: Env): string[] {
   return [...new Set(fingerprints)];
 }
 
-export function androidAppFromEnv(env: Env): AndroidApp | null {
-  if (!isStagingSite(env)) return PRODUCTION_ANDROID_APP;
+/**
+ * O app oficial fica em staging enquanto a branch `staging` publica esse pacote no Play;
+ * ele sai de staging quando a produção existir.
+ */
+export function androidAppsFromEnv(env: Env): AndroidApp[] {
+  if (!isStagingSite(env)) return [PRODUCTION_ANDROID_APP];
   const sha256Fingerprints = fingerprintsFromEnv(env);
-  if (sha256Fingerprints.length === 0) return null;
-  return { packageName: STAGING_ANDROID_PACKAGE, sha256Fingerprints };
+  if (sha256Fingerprints.length === 0) return [PRODUCTION_ANDROID_APP];
+  return [PRODUCTION_ANDROID_APP, { packageName: STAGING_ANDROID_PACKAGE, sha256Fingerprints }];
 }
 
-export function assetLinks(app: AndroidApp) {
-  return [
-    {
-      relation: ["delegate_permission/common.handle_all_urls"],
-      target: {
-        namespace: "android_app",
-        package_name: app.packageName,
-        sha256_cert_fingerprints: app.sha256Fingerprints,
-      },
+export function assetLinks(apps: readonly AndroidApp[]) {
+  return apps.map((app) => ({
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: {
+      namespace: "android_app",
+      package_name: app.packageName,
+      sha256_cert_fingerprints: app.sha256Fingerprints,
     },
-  ];
+  }));
 }
