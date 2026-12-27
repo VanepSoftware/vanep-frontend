@@ -345,9 +345,13 @@ const ptBR = {
       save: "Salvar",
       saving: "Salvando...",
       noChanges: "Nenhuma alteração para salvar.",
-      invalidRating: "A avaliação deve ser um número entre 0 e 5.",
       editError: "Não foi possível salvar o cliente.",
       editConflict: "Este e-mail já está em uso por outra pessoa.",
+      emailHint: "A troca só vale após a confirmação no novo endereço.",
+      emailConfirmationSent:
+        "Link de confirmação enviado para {email}. O e-mail atual continua valendo até a confirmação.",
+      emailResendCooldown:
+        "Limite de envio de confirmações atingido. Aguarde antes de trocar o e-mail novamente.",
       editForbidden: "Você não tem permissão para editar clientes.",
       editNotFound: "Cliente não encontrado. A lista pode estar desatualizada.",
       activeLabel: "Cliente ativo",
@@ -364,7 +368,6 @@ const ptBR = {
       photoInvalidType: "Use uma imagem JPG, PNG ou WebP.",
       photoTooLarge: "O arquivo é maior que o limite permitido (5 MB).",
       photoRequired: "Envie um arquivo de imagem.",
-      ratingLabel: "Avaliação",
       statusLabel: "Status",
       addressLabel: "Endereço",
       createdAtLabel: "Cadastro",

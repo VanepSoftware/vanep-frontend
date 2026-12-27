@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildClientPatch,
-  InvalidRatingError,
   isEmptyPatch,
   toEditForm,
   type EditableClient,
@@ -11,7 +10,6 @@ import {
 const original: EditableClient = {
   name: "Ana Souza",
   email: "ana@vanep.com.br",
-  rating: 4.5,
   active: true,
 };
 
@@ -36,7 +34,6 @@ describe("buildClientPatch", () => {
 
     expect(patch).toEqual({ email: "nova@vanep.com.br", active: false });
     expect(patch).not.toHaveProperty("name");
-    expect(patch).not.toHaveProperty("rating");
   });
 
   it("clears a field with an explicit null when it is emptied", () => {
@@ -51,30 +48,10 @@ describe("buildClientPatch", () => {
     expect(buildClientPatch(original, form)).toEqual({});
   });
 
-  it("treats a rating written differently but equal in value as unchanged", () => {
-    const form = { ...toEditForm(original), rating: "4.50" };
-
-    expect(buildClientPatch(original, form)).toEqual({});
-  });
-
-  it("sends the new rating when it actually changes", () => {
-    const form = { ...toEditForm(original), rating: "3" };
-
-    expect(buildClientPatch(original, form)).toEqual({ rating: 3 });
-  });
-
-  it("refuses a rating that is not a number or is out of range", () => {
-    for (const value of ["abc", "-1", "6"]) {
-      const form = { ...toEditForm(original), rating: value };
-      expect(() => buildClientPatch(original, form)).toThrow(InvalidRatingError);
-    }
-  });
-
   it("fills a field that was null before", () => {
     const empty: EditableClient = {
       name: null,
       email: null,
-      rating: null,
       active: false,
     };
     const form = { ...toEditForm(empty), name: "Bruno Lima" };

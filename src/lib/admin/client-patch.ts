@@ -1,40 +1,27 @@
 export type EditableClient = {
   name: string | null;
   email: string | null;
-  rating: number | null;
   active: boolean;
 };
 
 export type ClientEditForm = {
   name: string;
   email: string;
-  rating: string;
   active: boolean;
 };
 
 export type ClientPatch = Partial<EditableClient>;
 
-export class InvalidRatingError extends Error {}
-
 export function toEditForm(client: EditableClient): ClientEditForm {
   return {
     name: client.name ?? "",
     email: client.email ?? "",
-    rating: client.rating != null ? String(client.rating) : "",
     active: client.active,
   };
 }
 
 function text(value: string): string | null {
   return value.trim() || null;
-}
-
-function rating(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 5) throw new InvalidRatingError();
-  return parsed;
 }
 
 /**
@@ -50,9 +37,6 @@ export function buildClientPatch(original: EditableClient, form: ClientEditForm)
 
   const email = text(form.email);
   if (email !== (original.email ?? null)) patch.email = email;
-
-  const nextRating = rating(form.rating);
-  if (nextRating !== (original.rating ?? null)) patch.rating = nextRating;
 
   if (form.active !== original.active) patch.active = form.active;
 
