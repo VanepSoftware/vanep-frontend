@@ -6,12 +6,14 @@ name: CD
 # como "Preview" em staging.vanep.com.br. A main é a produção e, por enquanto,
 # não publica (vercel.json e o Ignored Build Step do projeto).
 # Avisa success, failure e error. pending, in_progress, queued e inactive
-# não geram mensagem. O git pull no runner self-hosted saiu: o site não é
-# servido daquela máquina.
+# não geram mensagem. O preview de PR também não: a Vercel chama de "Preview"
+# tanto a staging quanto cada PR, e só a branch separa os dois.
+# O git pull no runner self-hosted saiu: o site não é servido daquela máquina.
 on:
   deployment_status:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -31,7 +33,26 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
+      # O evento só traz o commit; a branch vem da própria execução.
+      - name: Ignora preview de PR
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          avisar=true
+          if [ "$ENVIRONMENT" != "Production" ]; then
+            # Sem resposta da API, avisa: melhor um aviso a mais que uma falha escondida.
+            branch="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.head_branch // ""' 2>/dev/null)" || branch=""
+            echo "Branch: ${branch:-(desconhecida)}"
+            if [ -n "$branch" ] && [ "$branch" != "staging" ]; then avisar=false; fi
+          fi
+          echo "avisar=$avisar" >> "$GITHUB_OUTPUT"
+
       - name: "Notifica #alertas-deploys"
+        if: steps.branch.outputs.avisar == 'true'
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOYS }}
           AMBIENTE: ${{ github.event.deployment.environment == 'Production' && 'produção (site)' || 'staging (site)' }}
