@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 
+import { Notice } from "@/components/admin/notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   buildClientPatch,
-  InvalidRatingError,
   isEmptyPatch,
   toEditForm,
   type ClientEditForm,
@@ -165,6 +165,7 @@ export default function AdminClientsPage() {
   const [form, setForm] = useState<ClientEditForm | null>(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoVersion, setPhotoVersion] = useState(0);
@@ -234,14 +235,7 @@ export default function AdminClientsPage() {
     event.preventDefault();
     if (!editTarget || !form) return;
 
-    let patch;
-    try {
-      patch = buildClientPatch(editTarget, form);
-    } catch (cause) {
-      setEditError(cause instanceof InvalidRatingError ? messages.invalidRating : messages.editError);
-      return;
-    }
-
+    const patch = buildClientPatch(editTarget, form);
     if (isEmptyPatch(patch)) {
       setEditError(messages.noChanges);
       return;
@@ -254,6 +248,7 @@ export default function AdminClientsPage() {
         method: "PATCH",
         body: JSON.stringify(patch),
       });
+      setConfirmationSentTo(patch.email ?? null);
       closeEdit();
       setViewTarget(null);
       reload();
@@ -298,6 +293,16 @@ export default function AdminClientsPage() {
         <h1 className="font-display text-2xl font-bold text-foreground">{messages.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{messages.description}</p>
       </header>
+
+      {confirmationSentTo && (
+        <Notice
+          tone="success"
+          onDismiss={() => setConfirmationSentTo(null)}
+          dismissLabel={common.close}
+        >
+          {messages.emailConfirmationSent.replace("{email}", confirmationSentTo)}
+        </Notice>
+      )}
 
       {error && (
         <div className="mb-6 flex items-center justify-between rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -552,9 +557,13 @@ export default function AdminClientsPage() {
                 value={form.email}
                 onChange={(event) => setForm({ ...form, email: event.target.value })}
                 maxLength={255}
+                aria-describedby="client-email-hint"
                 className="mt-1 w-full rounded-lg border border-border bg-background-deep px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
               />
             </label>
+            <p id="client-email-hint" className="mt-1 text-xs text-muted-foreground">
+              {messages.emailHint}
+            </p>
 
             <div className="mt-4">
               <span className="block text-sm text-muted-foreground">{messages.photoLabel}</span>
@@ -603,19 +612,6 @@ export default function AdminClientsPage() {
                 </p>
               )}
             </div>
-
-            <label className="mt-4 block text-sm text-muted-foreground">
-              {messages.ratingLabel}
-              <input
-                type="number"
-                min={0}
-                max={5}
-                step={0.1}
-                value={form.rating}
-                onChange={(event) => setForm({ ...form, rating: event.target.value })}
-                className="mt-1 w-full rounded-lg border border-border bg-background-deep px-3 py-2 text-sm text-foreground outline-none focus:border-brand"
-              />
-            </label>
 
             <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
               <input

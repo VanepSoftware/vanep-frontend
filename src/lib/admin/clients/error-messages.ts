@@ -7,6 +7,7 @@ export const CLIENT_EDIT_ERROR_CODES: Readonly<Partial<Record<string, string>>> 
   [ApiErrorCodes.CLIENT_EMAIL_DUPLICATE]: messages.editConflict,
   [ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE]: messages.editConflict,
   [ApiErrorCodes.REQUEST_CONFLICT]: messages.editConflict,
+  [ApiErrorCodes.USER_PROFILE_EMAIL_RESEND_COOLDOWN]: messages.emailResendCooldown,
   [ApiErrorCodes.AUTH_FORBIDDEN]: messages.editForbidden,
   [ApiErrorCodes.CLIENT_NOT_FOUND]: messages.editNotFound,
   [ApiErrorCodes.CLIENT_PROFILE_NOT_FOUND]: messages.editNotFound,

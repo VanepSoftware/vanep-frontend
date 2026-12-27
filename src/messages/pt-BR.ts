@@ -271,6 +271,29 @@ const ptBR = {
     back: "← Voltar para o início",
   },
 
+  deeplink: {
+    metaTitle: "Abra no app Vanep",
+    eyebrow: "Link do app Vanep",
+    title: "Este link abre no app Vanep",
+    openHint:
+      "Abra este link no celular em que o app Vanep está instalado. Se ele não abriu sozinho, toque de novo no link pela mensagem ou pelo e-mail.",
+    codeLabel: "Código do convite",
+    codeHint: "Se preferir, digite este código no app.",
+    storesSoon: "Em breve nas lojas",
+    backHome: "Conhecer a Vanep",
+    descriptions: {
+      familyInvite: "Você recebeu um convite do motorista para entrar no grupo da van.",
+      assistantInvite: "Você recebeu um convite para ser assistente de bordo de uma van.",
+      conversation: "Você tem uma conversa esperando no app.",
+      serviceRequest: "Há uma solicitação de transporte esperando por você no app.",
+      proposal: "Há uma proposta de transporte esperando por você no app.",
+      contract: "Há um contrato esperando por você no app.",
+      driverStatus: "A análise do seu cadastro de motorista foi atualizada.",
+      driverDocuments: "Há documentos do seu cadastro de motorista para revisar.",
+      home: "Abra o app Vanep para continuar.",
+    },
+  },
+
   admin: {
     metaTitle: "Painel administrativo",
     shortLabel: "Admin",
@@ -322,9 +345,13 @@ const ptBR = {
       save: "Salvar",
       saving: "Salvando...",
       noChanges: "Nenhuma alteração para salvar.",
-      invalidRating: "A avaliação deve ser um número entre 0 e 5.",
       editError: "Não foi possível salvar o cliente.",
       editConflict: "Este e-mail já está em uso por outra pessoa.",
+      emailHint: "A troca só vale após a confirmação no novo endereço.",
+      emailConfirmationSent:
+        "Link de confirmação enviado para {email}. O e-mail atual continua valendo até a confirmação.",
+      emailResendCooldown:
+        "Limite de envio de confirmações atingido. Aguarde antes de trocar o e-mail novamente.",
       editForbidden: "Você não tem permissão para editar clientes.",
       editNotFound: "Cliente não encontrado. A lista pode estar desatualizada.",
       activeLabel: "Cliente ativo",
@@ -341,7 +368,6 @@ const ptBR = {
       photoInvalidType: "Use uma imagem JPG, PNG ou WebP.",
       photoTooLarge: "O arquivo é maior que o limite permitido (5 MB).",
       photoRequired: "Envie um arquivo de imagem.",
-      ratingLabel: "Avaliação",
       statusLabel: "Status",
       addressLabel: "Endereço",
       createdAtLabel: "Cadastro",
