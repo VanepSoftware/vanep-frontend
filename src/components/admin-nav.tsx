@@ -32,6 +32,10 @@ const groups: NavGroup[] = [
       { href: "/admin/roles", label: sidebar.roles },
       { href: "/admin/permissions", label: sidebar.permissions }
     ]
+  },
+  {
+    label: sidebar.systemLabel,
+    items: [{ href: "/admin/feature-flags", label: sidebar.featureFlags }]
   }
 ];
 

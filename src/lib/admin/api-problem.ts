@@ -84,6 +84,10 @@ export const ApiErrorCodes = {
   ROLE_PERMISSION_NOT_FOUND: "role_permission.not_found",
   ROLE_NOT_FOUND: "role.not_found",
 
+  // Feature flags (VAN-83)
+  FEATURE_FLAG_NOT_FOUND: "feature_flag.not_found",
+  USER_ACCOUNT_NOT_FOUND: "user.account.not_found",
+
   // Auth e perfil
   AUTH_SIGNUP_DOCUMENT_DUPLICATE: "auth.signup.document.duplicate",
   AUTH_ERROR_INVALID_CODE: "auth.error.invalid_code",
