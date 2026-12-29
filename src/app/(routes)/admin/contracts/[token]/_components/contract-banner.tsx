@@ -27,14 +27,14 @@ type ContractBannerProps = {
    * Os botões que mudam o contrato ("Gerar documento de novo", "Enviar",
    * "Cancelar"). "Ver motorista" e "Ver cliente" são links e ficam aqui.
    */
-  renderAction?: (action: BannerAction, options: { primary: boolean; disabled: boolean }) => React.ReactNode;
+  renderAction?: (action: BannerAction, options: { primary: boolean }) => React.ReactNode;
 };
 
 /** A faixa do topo da página do contrato (design D9). */
 export function ContractBanner({ banner, contract, renderAction }: ContractBannerProps) {
   const titleId = `banner-${banner.kind}`;
   const actions = banner.actions
-    .map(({ action, primary = false, disabled = false }) => ({
+    .map(({ action, primary = false }) => ({
       action,
       node:
         action === "viewDriver" ? (
@@ -46,7 +46,7 @@ export function ContractBanner({ banner, contract, renderAction }: ContractBanne
             {parties.viewClient}
           </Link>
         ) : (
-          (renderAction?.(action, { primary, disabled }) ?? null)
+          (renderAction?.(action, { primary }) ?? null)
         ),
     }))
     .filter(({ node }) => node !== null);

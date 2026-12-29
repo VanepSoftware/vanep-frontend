@@ -76,12 +76,17 @@ Excluir SHALL mandar `DELETE` e, no 204, levar à lista inteira com o aviso "Con
 
 ### Requirement: Enviar para assinatura
 
-"Enviar para assinatura" e "Enviar de novo" SHALL confirmar e mandar `POST …/signature/retry`. No 202, a página SHALL avisar "Enviando para assinatura. Isso leva alguns segundos." e entrar na atualização sozinha. No 409 `contract.signature.disabled`, a página SHALL trocar a faixa pela de assinatura desligada, com o botão desabilitado (design D16).
+"Enviar para assinatura" e "Enviar de novo" SHALL confirmar e mandar `POST …/signature/retry`. No 202, a página SHALL avisar "Enviando para assinatura. Isso leva alguns segundos." e entrar na atualização sozinha. No 409 `contract.signature.disabled`, a página SHALL trocar a faixa pela de assinatura ainda não liberada para o motorista, com o botão habilitado para tentar de novo depois que a flag `CONTRACT_SIGNATURE` for ligada (design D16).
 
-#### Scenario: Assinatura desligada
+#### Scenario: Assinatura ainda não liberada
 
 - **WHEN** a pessoa confirma o envio e a API responde 409 `contract.signature.disabled`
-- **THEN** o diálogo fecha e a faixa "Assinatura eletrônica desligada neste ambiente" aparece com "Enviar para assinatura" desabilitado
+- **THEN** o diálogo fecha e a faixa "Assinatura ainda não liberada para este motorista" aparece com "Enviar para assinatura" habilitado
+
+#### Scenario: Envio depois de ligar a flag
+
+- **WHEN** a flag é ligada para o motorista e a pessoa confirma o envio de novo, na mesma página
+- **THEN** a API responde 202, a faixa some e a página acompanha o envio
 
 #### Scenario: Envio já na fila
 
@@ -90,7 +95,7 @@ Excluir SHALL mandar `DELETE` e, no 204, levar à lista inteira com o aviso "Con
 
 ### Requirement: Mudar o status
 
-Colocar em vigor, suspender, reativar, encerrar, rescindir e marcar como assinado SHALL mandar `PATCH {status}` com `ACTIVE`, `SUSPENDED`, `ACTIVE`, `ENDED`, `TERMINATED` e `SIGNED`. Depois de dar certo, a página SHALL mostrar o contrato devolvido e ler o contador de novo.
+Colocar em vigor, suspender, reativar, encerrar e rescindir SHALL mandar `PATCH {status}` com `ACTIVE`, `SUSPENDED`, `ACTIVE`, `ENDED` e `TERMINATED`. O painel SHALL NOT oferecer marcar um contrato como assinado: ele só fica assinado pelo serviço de assinatura. Depois de dar certo, a página SHALL mostrar o contrato devolvido e ler o contador de novo.
 
 #### Scenario: Suspender
 

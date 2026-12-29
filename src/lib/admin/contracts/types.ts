@@ -186,4 +186,4 @@ export type Contract = {
 export type ContractPage = SpringPage<Contract>;
 
 /** O status que a equipe pode pôr pelo `PATCH` (`ContractTransitionPolicy`). */
-export type ContractStatusChange = Exclude<ContractStatus, "AWAITING_SIGNATURES" | "SUPERSEDED">;
+export type ContractStatusChange = Exclude<ContractStatus, "AWAITING_SIGNATURES" | "SIGNED" | "SUPERSEDED">;

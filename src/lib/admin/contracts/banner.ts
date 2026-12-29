@@ -23,7 +23,7 @@ export type Banner = {
   title: string;
   body: string;
   /** Na ordem da tela; a primeira com `primary` é o botão cheio. */
-  actions: ReadonlyArray<{ action: BannerAction; primary?: boolean; disabled?: boolean }>;
+  actions: ReadonlyArray<{ action: BannerAction; primary?: boolean }>;
 };
 
 export type Party = "client" | "driver";
@@ -110,14 +110,14 @@ export function contractBanner(contract: Contract, { signingDisabled }: BannerOp
       ...sendFailure(contract),
     };
   }
-  if (situation === "AWAITING_SEND" && signingDisabled) {
+  if (situation === "AWAITING_SEND" && !signature?.sendRequested && signingDisabled) {
     return {
       kind: "signingDisabled",
       tone: "neutral",
       role: "status",
       title: texts.signingDisabled.title,
       body: texts.signingDisabled.body,
-      actions: [{ action: "sendForSignature", disabled: true }],
+      actions: [{ action: "sendForSignature", primary: true }],
     };
   }
   if (situation === "AWAITING_SEND" && !signature?.sendRequested) {

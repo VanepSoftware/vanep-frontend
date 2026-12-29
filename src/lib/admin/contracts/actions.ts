@@ -15,7 +15,7 @@ import {
 const texts = t("admin").contracts.actions;
 
 /** As mudanças de status pelo `PATCH` (`ContractTransitionPolicy`). */
-export type StatusAction = "cancel" | "markSigned" | "activate" | "suspend" | "reactivate" | "end" | "terminate";
+export type StatusAction = "cancel" | "activate" | "suspend" | "reactivate" | "end" | "terminate";
 
 /** O que aparece em "Mais ações", além de "Copiar nº do contrato". */
 export type MenuAction = StatusAction | "delete";
@@ -27,7 +27,6 @@ export type ConfirmedAction = Exclude<ContractAction, "retryDocument">;
 
 export const STATUS_TARGET: Record<StatusAction, ContractStatusChange> = {
   cancel: "CANCELLED",
-  markSigned: "SIGNED",
   activate: "ACTIVE",
   suspend: "SUSPENDED",
   reactivate: "ACTIVE",
@@ -87,9 +86,7 @@ export function contractMenu(contract: Contract): MenuItem[] {
   switch (contract.status) {
     case "AWAITING_SIGNATURES": {
       const cancel = item("cancel", sendRequested(contract) ? descriptions.cancelSigning : descriptions.cancel);
-      return contract.document
-        ? [cancel, deleteItem(contract)]
-        : [item("markSigned", descriptions.markSigned), cancel, deleteItem(contract)];
+      return [cancel, deleteItem(contract)];
     }
     case "SIGNED":
       return [item("activate", descriptions.activate), item("cancel", descriptions.cancel), deleteItem(contract)];
