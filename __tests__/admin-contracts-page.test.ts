@@ -106,12 +106,18 @@ describe("contractBanner", () => {
     expect(contractBanner(contract({ signature: { ...notSent, sendRequested: true } }), ENABLED)).toBeNull();
   });
 
-  it("switches to the disabled banner after the 409", () => {
+  it("switches to the disabled banner after the 409 and still lets send again", () => {
     expect(contractBanner(contract({ signature: notSent }), { signingDisabled: true })).toMatchObject({
       kind: "signingDisabled",
       tone: "neutral",
-      actions: [{ action: "sendForSignature", disabled: true }],
+      title: "Assinatura ainda não liberada para este motorista",
+      actions: [{ action: "sendForSignature", primary: true }],
     });
+  });
+
+  it("drops the disabled banner once a new send is accepted", () => {
+    const requested = contract({ signature: { ...notSent, sendRequested: true } });
+    expect(contractBanner(requested, { signingDisabled: true })).toBeNull();
   });
 
   it("warns about a document gone from Autentique", () => {

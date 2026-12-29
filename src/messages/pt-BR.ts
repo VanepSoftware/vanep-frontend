@@ -1233,8 +1233,8 @@ const ptBR = {
             "O serviço de assinatura não aceitou o envio. Envie novamente em instantes. As partes ainda não foram notificadas, e o prazo de 48 h só começa a contar no envio.",
         },
         signingDisabled: {
-          title: "Assinatura eletrônica desligada neste ambiente",
-          body: "Novos contratos não são enviados para assinatura enquanto VANEP_SIGNATURE_ENABLED estiver desligada. Contratos já enviados seguem normalmente. Para este contrato, aguarde a reativação ou cancele-o.",
+          title: "Assinatura ainda não liberada para este motorista",
+          body: "Quando a flag CONTRACT_SIGNATURE for ligada para o motorista, envie o contrato para assinatura.",
         },
         notSent: {
           title: "Contrato não enviado para assinatura",
@@ -1370,7 +1370,6 @@ const ptBR = {
         items: {
           cancel: "Cancelar contrato",
           delete: "Excluir contrato",
-          markSigned: "Marcar como assinado",
           activate: "Colocar em vigor",
           suspend: "Suspender contrato",
           reactivate: "Reativar contrato",
@@ -1385,7 +1384,6 @@ const ptBR = {
           deleteAfterSendRequest: "Cancele antes: o envio para assinatura já foi pedido",
           deleteSigned: "Cancele antes",
           deleteActive: "Encerre ou rescinda antes",
-          markSigned: "Assinado fora da Vanep",
           activate: "Libera o contrato para a rota a partir do início",
           suspend: "Pausa o contrato até ser reativado",
           reactivate: "O contrato volta a valer",
@@ -1451,11 +1449,6 @@ const ptBR = {
             body: "Fim antes do período. Não pode ser desfeito.",
             confirm: "Rescindir",
           },
-          markSigned: {
-            title: "Marcar como assinado?",
-            body: "Use só para contrato criado pela equipe e assinado fora da Vanep.",
-            confirm: "Marcar como assinado",
-          },
         },
         notices: {
           retryDocument: "Gerando o documento novamente. Isso leva alguns segundos.",
@@ -1478,7 +1471,7 @@ const ptBR = {
         "contract.document.not_ready": "O documento ainda não está pronto.",
         "contract.document.already_ready": "O documento já foi gerado.",
         "contract.document.render_in_progress": "O documento já está sendo gerado.",
-        "contract.signature.disabled": "A assinatura eletrônica está desligada neste ambiente.",
+        "contract.signature.disabled": "A assinatura ainda não foi liberada para este motorista.",
         "contract.signature.already_sent": "Este contrato já foi enviado para assinatura.",
         "contract.signature.send_in_progress": "Este contrato já está sendo enviado para assinatura.",
         "contract.signature.not_awaiting": "Este contrato não está mais aguardando assinaturas.",

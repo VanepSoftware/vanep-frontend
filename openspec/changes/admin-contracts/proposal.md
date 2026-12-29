@@ -37,7 +37,7 @@ Onde o canvas e o back discordam, vale o back. Onde o canvas e o `design.md` dis
   - excluir, com "Desfazer";
   - gerar o documento de novo;
   - enviar para assinatura;
-  - mudar o status (colocar em vigor, suspender, reativar, encerrar, rescindir, marcar como assinado).
+  - mudar o status (colocar em vigor, suspender, reativar, encerrar, rescindir).
 - **Menu lateral:** "Contratos", com o contador de "Precisam de ação".
 - **Proxies** em `src/app/api/admin/contracts/`: lista, contrato, restore, os dois PDFs e as duas rotas de retry.
 - **O contrato com o back** (D2): os filtros da lista, o `situation` e os campos novos de `signature` e `document`, da change `contract-listings`.
