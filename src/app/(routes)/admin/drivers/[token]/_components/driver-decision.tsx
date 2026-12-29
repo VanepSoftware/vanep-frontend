@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -63,8 +64,9 @@ function errorText(error: unknown): string {
 export function DriverDecision({ detail, onOutcome }: DriverDecisionProps) {
   const [dialog, setDialog] = useState<"approve" | "reject" | null>(null);
   const blockersId = useId();
+  const can = useCan();
 
-  if (!canDecideRegistration(detail.driver)) return null;
+  if (!can("approve_driver") || !canDecideRegistration(detail.driver)) return null;
 
   const { canApprove, blockers } = detail.decision;
   const name = detail.driver.name ?? messages.noName;

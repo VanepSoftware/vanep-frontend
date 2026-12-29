@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { EmptyCard } from "@/components/admin/empty-card";
 import { LoadError } from "@/components/admin/load-error";
 import { Notice } from "@/components/admin/notice";
@@ -59,6 +60,7 @@ function LoadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }
 }
 
 function FlagSettings({ loaded }: { loaded: FeatureFlagSetting[] }) {
+  const canUpdate = useCan()("update_feature_flag");
   const [flags, setFlags] = useState(loaded);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [turningOn, setTurningOn] = useState<FeatureFlagSetting | null>(null);
@@ -144,6 +146,7 @@ function FlagSettings({ loaded }: { loaded: FeatureFlagSetting[] }) {
 
       <FlagList
         flags={flags}
+        canUpdate={canUpdate}
         disabled={reading || saving}
         onToggle={(flag) => void toggle(flag)}
         onEdit={(flag) => void edit(flag)}

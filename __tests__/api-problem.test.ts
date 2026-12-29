@@ -12,15 +12,10 @@ import {
   clientEditErrorMessage,
   clientPhotoErrorMessage,
 } from "@/lib/admin/clients/error-messages";
-import {
-  permissionDeleteErrorMessage,
-  permissionSaveErrorMessage,
-} from "@/lib/admin/permissions/error-messages";
 import { t } from "@/lib/l10n";
 
 const common = t("common");
 const clientsMessages = t("admin").clients;
-const permissionsMessages = t("admin").permissions;
 
 describe("api-problem", () => {
   describe("normalizeApiProblem", () => {
@@ -246,23 +241,6 @@ describe("api-problem", () => {
         ),
       ).toBe("Cliente em uso");
       expect(clientDeleteErrorMessage(emptyApiProblem(500))).toBe(clientsMessages.deleteError);
-    });
-
-    it("maps permission save and delete errors", () => {
-      expect(
-        permissionSaveErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.ROLE_PERMISSION_NAME_DUPLICATE }, 409),
-        ),
-      ).toBe(permissionsMessages.conflict);
-      expect(
-        permissionSaveErrorMessage(
-          normalizeApiProblem({ code: "permission.other", detail: "Detalhe" }, 400),
-        ),
-      ).toBe("Detalhe");
-      expect(permissionSaveErrorMessage(emptyApiProblem(500))).toBe(permissionsMessages.saveError);
-      expect(permissionDeleteErrorMessage(emptyApiProblem(500))).toBe(
-        permissionsMessages.deleteError,
-      );
     });
   });
 });

@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { useDriverReviewCounts } from "@/components/admin/driver-review-counts";
+import type { Permission } from "@/lib/admin/permissions";
 import { interpolate, t } from "@/lib/l10n";
 
 const sidebar = t("admin").sidebar;
 const queue = t("admin").driverReview.queue;
 
-type NavItem = { href: string; label: string; badge?: "driverReview" | "contracts" };
+type NavItem = {
+  href: string;
+  label: string;
+  /** Basta ter uma delas, como nos endpoints que a tela lê. */
+  anyOf: Permission[];
+  badge?: "driverReview" | "contracts";
+};
 
 type NavGroup = {
   label: string;
@@ -21,23 +29,29 @@ const groups: NavGroup[] = [
   {
     label: sidebar.sectionLabel,
     items: [
-      { href: "/admin/clients", label: sidebar.clients },
-      { href: "/admin/drivers", label: sidebar.drivers, badge: "driverReview" },
-      { href: "/admin/contracts", label: sidebar.contracts, badge: "contracts" }
-    ]
-  },
-  {
-    label: sidebar.accessLabel,
-    items: [
-      { href: "/admin/roles", label: sidebar.roles },
-      { href: "/admin/permissions", label: sidebar.permissions }
+      { href: "/admin/clients", label: sidebar.clients, anyOf: ["list_clients"] },
+      {
+        href: "/admin/drivers",
+        label: sidebar.drivers,
+        anyOf: ["review_documents", "approve_driver"],
+        badge: "driverReview"
+      },
+      { href: "/admin/contracts", label: sidebar.contracts, anyOf: ["list_contracts"], badge: "contracts" }
     ]
   },
   {
     label: sidebar.systemLabel,
-    items: [{ href: "/admin/feature-flags", label: sidebar.featureFlags }]
+    items: [{ href: "/admin/feature-flags", label: sidebar.featureFlags, anyOf: ["list_feature_flags"] }]
   }
 ];
+
+/** Os grupos só com o que a pessoa pode abrir; grupo vazio some. */
+function useVisibleGroups(): NavGroup[] {
+  const can = useCan();
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.anyOf.some(can)) }))
+    .filter((group) => group.items.length > 0);
+}
 
 /** O número do item: quantos precisam de ação; nada quando é zero ou sem permissão. */
 function useBadge(item: NavItem): number {
@@ -87,10 +101,11 @@ function NavLink({ item, pathname, compact }: { item: NavItem; pathname: string;
 /** Navegação lateral do painel, com destaque para a rota atual. */
 export function AdminNav() {
   const pathname = usePathname();
+  const visible = useVisibleGroups();
 
   return (
     <nav className="flex flex-1 flex-col gap-7">
-      {groups.map((group) => (
+      {visible.map((group) => (
         <div key={group.label}>
           <p className="px-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {group.label}
@@ -111,7 +126,7 @@ export function AdminNav() {
 /** Versão horizontal usada no topo em telas pequenas. */
 export function AdminNavCompact() {
   const pathname = usePathname();
-  const items = groups.flatMap((group) => group.items);
+  const items = useVisibleGroups().flatMap((group) => group.items);
 
   return (
     <nav className="flex gap-2 overflow-x-auto px-6 py-3">

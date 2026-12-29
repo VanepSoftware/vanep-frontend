@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { isAwaitingReview } from "@/lib/admin/driver-compliance/driver-page";
 import { reviewEntryHref, reviewHref, rowSubmission } from "@/lib/admin/driver-compliance/review";
 import { interpolate, plural, t } from "@/lib/l10n";
@@ -11,7 +14,8 @@ const review = messages.review;
 
 /** "Revisar N pendentes" no topo do checklist, quando há o que revisar. */
 export function ReviewAllLink({ driverToken, pending }: { driverToken: string; pending: number }) {
-  if (pending === 0) return null;
+  const can = useCan();
+  if (pending === 0 || !can("review_documents")) return null;
   return (
     <Link
       href={reviewEntryHref(driverToken)}
@@ -24,9 +28,10 @@ export function ReviewAllLink({ driverToken, pending }: { driverToken: string; p
 
 /** "Revisar" num envio da fila de revisão, "Ver" nos outros; nada sem envio. */
 export function RequirementAction({ detail, item }: RequirementActionProps) {
+  const can = useCan();
   const submission = rowSubmission(detail, item);
   if (!submission) return null;
-  const pending = isAwaitingReview(detail, submission);
+  const pending = can("review_documents") && isAwaitingReview(detail, submission);
   const document = messages.requirementInSentence[item.requirement];
   return (
     <Link

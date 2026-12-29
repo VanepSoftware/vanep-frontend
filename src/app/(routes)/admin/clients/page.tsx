@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { Notice } from "@/components/admin/notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -156,6 +157,7 @@ function ClientAvatar({
 }
 
 export default function AdminClientsPage() {
+  const can = useCan();
   const [page, setPage] = useState(0);
   const [actionError, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
@@ -384,20 +386,24 @@ export default function AdminClientsPage() {
                       >
                         {messages.view}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => openEdit(client)}
-                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand active:scale-[0.96]"
-                      >
-                        {messages.edit}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(client)}
-                        className="rounded-lg border border-danger-border px-3 py-1.5 text-xs font-semibold text-danger transition-all duration-200 hover:border-danger hover:bg-danger-soft active:scale-[0.96]"
-                      >
-                        {messages.delete}
-                      </button>
+                      {can("update_client") && (
+                        <button
+                          type="button"
+                          onClick={() => openEdit(client)}
+                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand active:scale-[0.96]"
+                        >
+                          {messages.edit}
+                        </button>
+                      )}
+                      {can("delete_client") && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(client)}
+                          className="rounded-lg border border-danger-border px-3 py-1.5 text-xs font-semibold text-danger transition-all duration-200 hover:border-danger hover:bg-danger-soft active:scale-[0.96]"
+                        >
+                          {messages.delete}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

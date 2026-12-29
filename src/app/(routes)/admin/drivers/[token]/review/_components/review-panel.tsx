@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApproveIcon, EditIcon, RejectIcon } from "@/components/ui/decision-icons";
@@ -72,6 +73,7 @@ export function ReviewPanel({ detail, found, onOutcome }: ReviewPanelProps) {
   const pending = submission.status === "PENDING";
   const fields = dataFields(submission.kind, item.requirement);
   const idPrefix = useId();
+  const canReview = useCan()("review_documents");
 
   const [mode, setMode] = useState<Mode>("data");
   const [rejectCode, setRejectCode] = useState<DocumentRejectionReason | null>(null);
@@ -250,9 +252,9 @@ export function ReviewPanel({ detail, found, onOutcome }: ReviewPanelProps) {
       values={values}
       errors={errors}
       today={detail.asOf}
-      disabled={busy}
+      disabled={busy || !canReview}
       onChange={changeValue}
-      onRejectAs={pending ? openReject : undefined}
+      onRejectAs={pending && canReview ? openReject : undefined}
     />
   );
 
@@ -278,28 +280,30 @@ export function ReviewPanel({ detail, found, onOutcome }: ReviewPanelProps) {
             )}
           </div>
 
-          <footer className="border-t border-border p-4">
-            {errorBox}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => openReject(null)}
-                disabled={busy}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-danger-border px-5 text-sm font-semibold text-danger hover:border-danger hover:bg-danger-soft disabled:opacity-50"
-              >
-                <RejectIcon />
-                {review.reject}
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-success px-5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:brightness-110 disabled:opacity-50"
-              >
-                {!busy && <ApproveIcon />}
-                {busy ? review.approving : review.approve}
-              </button>
-            </div>
-          </footer>
+          {canReview && (
+            <footer className="border-t border-border p-4">
+              {errorBox}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => openReject(null)}
+                  disabled={busy}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-danger-border px-5 text-sm font-semibold text-danger hover:border-danger hover:bg-danger-soft disabled:opacity-50"
+                >
+                  <RejectIcon />
+                  {review.reject}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-success px-5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:brightness-110 disabled:opacity-50"
+                >
+                  {!busy && <ApproveIcon />}
+                  {busy ? review.approving : review.approve}
+                </button>
+              </div>
+            </footer>
+          )}
         </form>
         {confirmDialog}
       </aside>
@@ -354,7 +358,7 @@ export function ReviewPanel({ detail, found, onOutcome }: ReviewPanelProps) {
         {checks}
         {decided && <DecisionBlock title={review.decidedTitle} line={decided} />}
       </div>
-      {canCorrectData(submission) && (
+      {canReview && canCorrectData(submission) && (
         <footer className="border-t border-border p-4">
           <div className="flex justify-end">
             <button

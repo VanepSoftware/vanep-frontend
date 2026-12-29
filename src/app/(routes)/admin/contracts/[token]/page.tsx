@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { LoadError } from "@/components/admin/load-error";
 import { Notice } from "@/components/admin/notice";
 import { ApiErrorCodes } from "@/lib/admin/api-problem";
-import { type Follow, followExpired, isFollowing, startFollowing } from "@/lib/admin/contracts/actions";
+import { type Follow, actionPermission, followExpired, isFollowing, startFollowing } from "@/lib/admin/contracts/actions";
 import { type BannerAction, contractBanner } from "@/lib/admin/contracts/banner";
 import { changesOnItsOwn, contractTitle } from "@/lib/admin/contracts/details";
 import { EMPTY_FILTERS, filtersHref } from "@/lib/admin/contracts/filters";
@@ -76,6 +77,7 @@ function ContractView({
   reload: () => void;
 }) {
   const router = useRouter();
+  const can = useCan();
   const { refresh: refreshCount } = useContractActionCount();
   const [notice, setNotice] = useState<PageNotice | null>(null);
   const [follow, setFollow] = useState<Follow | null>(null);
@@ -113,6 +115,7 @@ function ContractView({
 
   const renderBannerAction = (action: BannerAction, { primary }: { primary: boolean }) => {
     if (action !== "retryDocument" && action !== "sendForSignature" && action !== "cancel") return null;
+    if (!can(actionPermission(action))) return null;
     const label =
       action === "sendForSignature" && banner?.kind === "sendFailed"
         ? actionTexts.banner.sendAgain

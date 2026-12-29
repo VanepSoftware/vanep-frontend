@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { useCan } from "@/components/admin/admin-permissions";
 import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { EmptyCard } from "@/components/admin/empty-card";
 import { ListPager } from "@/components/admin/list-pager";
@@ -193,6 +194,7 @@ function ContractList() {
  */
 function DeletedToast() {
   const router = useRouter();
+  const can = useCan();
   const { refresh: refreshCount } = useContractActionCount();
   const deleted = useSyncExternalStore(
     subscribeDeletedContract,
@@ -230,7 +232,7 @@ function DeletedToast() {
       message={interpolate(undo.deleted, { client: deleted.clientName, driver: deleted.driverName })}
       undoLabel={undo.undo}
       dismissLabel={undo.dismiss}
-      onUndo={() => void restore()}
+      onUndo={can("restore_contract") ? () => void restore() : undefined}
       onDismiss={dismiss}
       busy={busy}
       error={error}

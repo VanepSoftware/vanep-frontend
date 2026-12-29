@@ -2,7 +2,8 @@
 
 import { DropdownMenu } from "radix-ui";
 
-import { type MenuAction, contractMenu } from "@/lib/admin/contracts/actions";
+import { useCan } from "@/components/admin/admin-permissions";
+import { type MenuAction, actionPermission, contractMenu } from "@/lib/admin/contracts/actions";
 import type { Contract } from "@/lib/admin/contracts/types";
 import { t } from "@/lib/l10n";
 
@@ -16,6 +17,8 @@ type ContractMenuProps = {
 
 /** "Mais ações": muda com o status; um item bloqueado mostra o motivo (design D12 e D17). */
 export function ContractMenu({ contract, onAction, onCopy }: ContractMenuProps) {
+  const can = useCan();
+  const entries = contractMenu(contract).filter((entry) => can(actionPermission(entry.action)));
   const item =
     "flex cursor-pointer flex-col rounded-lg px-3 py-2 text-left outline-none data-highlighted:bg-muted data-disabled:cursor-not-allowed data-disabled:opacity-60";
 
@@ -36,8 +39,8 @@ export function ContractMenu({ contract, onAction, onCopy }: ContractMenuProps) 
           <DropdownMenu.Item className={item} onSelect={onCopy}>
             <span className="text-sm font-medium text-foreground">{texts.copy}</span>
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          {contractMenu(contract).map((entry) => (
+          {entries.length > 0 && <DropdownMenu.Separator className="my-1 h-px bg-border" />}
+          {entries.map((entry) => (
             <DropdownMenu.Item
               key={entry.action}
               disabled={entry.disabled}

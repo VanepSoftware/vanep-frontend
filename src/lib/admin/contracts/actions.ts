@@ -1,5 +1,6 @@
 import { ApiErrorCodes, type ApiProblem } from "@/lib/admin/api-problem";
 import { formatDate } from "@/lib/admin/driver-compliance/format";
+import type { Permission } from "@/lib/admin/permissions";
 import { interpolate, t } from "@/lib/l10n";
 
 import { contractProblemMessage } from "./messages";
@@ -33,6 +34,11 @@ export const STATUS_TARGET: Record<StatusAction, ContractStatusChange> = {
   end: "ENDED",
   terminate: "TERMINATED",
 };
+
+/** A permissão que a API exige em cada ação. */
+export function actionPermission(action: ContractAction): Permission {
+  return action === "delete" ? "delete_contract" : "update_contract";
+}
 
 export type MenuItem = {
   action: MenuAction;

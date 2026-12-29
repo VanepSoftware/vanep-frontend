@@ -9,7 +9,8 @@ type UndoToastProps = {
   message: string;
   undoLabel: string;
   dismissLabel: string;
-  onUndo: () => void;
+  /** Sem ele, o aviso não oferece "Desfazer". */
+  onUndo?: () => void;
   onDismiss: () => void;
   /** Enquanto desfaz, o aviso não some sozinho e o botão espera. */
   busy?: boolean;
@@ -43,14 +44,16 @@ export function UndoToast({
       className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-[calc(100%-2rem)] max-w-lg items-center gap-4 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-2xl"
     >
       <span className={`flex-1 ${error ? "text-danger-soft" : ""}`}>{error ?? message}</span>
-      <button
-        type="button"
-        onClick={onUndo}
-        disabled={busy}
-        className="flex-none font-semibold text-brand-soft underline-offset-2 hover:underline disabled:opacity-50"
-      >
-        {undoLabel}
-      </button>
+      {onUndo && (
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={busy}
+          className="flex-none font-semibold text-brand-soft underline-offset-2 hover:underline disabled:opacity-50"
+        >
+          {undoLabel}
+        </button>
+      )}
       <button
         type="button"
         onClick={onDismiss}
