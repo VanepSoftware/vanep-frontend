@@ -11,10 +11,11 @@ import {
   draftRequest,
   listFooter,
   percentageInput,
+  saveConfirmation,
   toggleRequest,
   turnOnConfirmation,
 } from "@/lib/admin/feature-flags/settings";
-import type { FeatureFlagSetting } from "@/lib/admin/feature-flags/types";
+import type { FeatureFlagSetting, FlagUser } from "@/lib/admin/feature-flags/types";
 import { userDetail, userOptions, userSearchTerm } from "@/lib/admin/feature-flags/users";
 import { ApiProblemError } from "@/lib/admin/fetch-json";
 
@@ -106,6 +107,22 @@ describe("texts", () => {
     });
   });
 
+  it("treats 100% as everyone", () => {
+    expect(turnOnConfirmation(flag({ percentage: 100 })).warning).not.toBeNull();
+  });
+
+  it("asks before saving only when the flag starts to reach everyone", () => {
+    const everyone = draft();
+    const full = draft({ audience: "percentage", percentage: "100" });
+    expect(saveConfirmation(flag({ percentage: 10 }), everyone)?.title).toBe("Liberar DRIVER_CHAT para todos?");
+    expect(saveConfirmation(flag({ percentage: 10 }), full)).not.toBeNull();
+    expect(saveConfirmation(flag({ enabled: false }), everyone)).not.toBeNull();
+
+    expect(saveConfirmation(flag(), everyone)).toBeNull();
+    expect(saveConfirmation(flag({ percentage: 10 }), draft({ enabled: false }))).toBeNull();
+    expect(saveConfirmation(flag(), draft({ audience: "percentage" }))).toBeNull();
+  });
+
   it("counts the flags", () => {
     expect(listFooter([flag(), flag({ enabled: false })])).toBe("2 feature flags, 1 ligada");
     expect(listFooter([flag({ enabled: false })])).toBe("1 feature flag, 0 ligadas");
@@ -129,6 +146,10 @@ describe("users", () => {
 
   it("shows the e-mail and the kind of account", () => {
     expect(userDetail(ana)).toBe("ana@exemplo.com · Responsável");
+  });
+
+  it("shows only the e-mail for a kind of account it does not know", () => {
+    expect(userDetail({ ...ana, type: "SCHOOL" as FlagUser["type"] })).toBe("ana@exemplo.com");
   });
 });
 

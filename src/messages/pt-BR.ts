@@ -452,7 +452,7 @@ const ptBR = {
     featureFlags: {
       title: "Feature flags",
       description:
-        "Libere uma funcionalidade sem deploy. Uma mudança leva até 10 segundos para valer em todo lugar.",
+        "Libere uma funcionalidade sem deploy. Na API, a mudança leva até 10 segundos. No app, vale quando a pessoa abrir ou voltar para ele.",
       list: {
         loading: "Carregando feature flags...",
         columns: {
@@ -498,10 +498,18 @@ const ptBR = {
         },
         confirm: "Ligar",
       },
+      saveForEveryone: {
+        title: "Liberar {name} para todos?",
+        warningBody: "Para liberar aos poucos, cancele e escolha um percentual.",
+        confirm: "Liberar para todos",
+      },
       notices: {
-        turnedOn: "{name} ligada. A mudança leva até 10 segundos para valer em todo lugar.",
+        turnedOn:
+          "{name} ligada. Na API, a mudança leva até 10 segundos. No app, vale quando a pessoa abrir ou voltar para ele.",
         turnedOff: "{name} desligada.",
-        saved: "{name} salva. A mudança leva até 10 segundos para valer em todo lugar.",
+        saved:
+          "{name} salva. Na API, a mudança leva até 10 segundos. No app, vale quando a pessoa abrir ou voltar para ele.",
+        changedElsewhere: "{name} já tinha mudado em outro lugar. A lista agora mostra a situação atual.",
         undo: "Desfazer",
         dismiss: "Fechar aviso",
       },

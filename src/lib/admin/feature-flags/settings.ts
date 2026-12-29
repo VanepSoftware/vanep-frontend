@@ -85,12 +85,30 @@ export function audienceInSentence(flag: FeatureFlagSetting): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
+/** Ninguém fica de fora: a flag não tem regra, ou o percentual é 100. */
+function coversEveryone(flag: FeatureFlagSetting): boolean {
+  return audienceOf(flag) === "everyone" || flag.percentage === 100;
+}
+
 /** O diálogo de ligar. O aviso só aparece quando a flag vale para todos. */
 export function turnOnConfirmation(flag: FeatureFlagSetting) {
   return {
     title: interpolate(texts.turnOn.title, { name: flag.name }),
     description: interpolate(texts.turnOn.description, { audience: audienceInSentence(flag) }),
-    warning: audienceOf(flag) === "everyone" ? texts.turnOn.everyoneWarning : null,
+    warning: coversEveryone(flag) ? texts.turnOn.everyoneWarning : null,
+  };
+}
+
+/** O diálogo de salvar, só quando a flag passa a valer para todos; `null` quando dá para salvar direto. */
+export function saveConfirmation(flag: FeatureFlagSetting, draft: FlagDraft) {
+  const { enabled, percentage = null, userTokens = [] } = draftRequest(draft);
+  const next: FeatureFlagSetting = { name: flag.name, enabled, percentage, userTokens };
+  if (!enabled || !coversEveryone(next)) return null;
+  if (flag.enabled && coversEveryone(flag)) return null;
+  return {
+    title: interpolate(texts.saveForEveryone.title, { name: flag.name }),
+    description: interpolate(texts.turnOn.description, { audience: audienceInSentence(next) }),
+    warning: { title: texts.turnOn.everyoneWarning.title, body: texts.saveForEveryone.warningBody },
   };
 }
 

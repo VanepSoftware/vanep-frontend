@@ -8,6 +8,8 @@ const list = t("admin").featureFlags.list;
 const SKELETON_ROWS = 5;
 
 type RowActions = {
+  /** Uma leitura ou gravação em andamento: a linha pode mostrar o estado antigo. */
+  disabled: boolean;
   onToggle: (flag: FeatureFlagSetting) => void;
   onEdit: (flag: FeatureFlagSetting) => void;
 };
@@ -43,7 +45,7 @@ export function FlagList({ flags, ...actions }: { flags: FeatureFlagSetting[] } 
   );
 }
 
-function TableRow({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & RowActions) {
+function TableRow({ flag, disabled, onToggle, onEdit }: { flag: FeatureFlagSetting } & RowActions) {
   return (
     <tr className="border-b border-border/50 transition-colors duration-150 last:border-b-0 hover:bg-background-deep">
       <th scope="row" className="px-4 py-3 font-mono text-[13px] font-medium break-all text-foreground">
@@ -54,7 +56,7 @@ function TableRow({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & Row
       </td>
       <td className="px-4 py-3">
         <span className="flex items-center gap-2.5">
-          <FlagSwitch flag={flag} onToggle={onToggle} />
+          <FlagSwitch flag={flag} disabled={disabled} onToggle={onToggle} />
           <StatusText enabled={flag.enabled} />
         </span>
       </td>
@@ -62,8 +64,9 @@ function TableRow({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & Row
         <button
           type="button"
           onClick={() => onEdit(flag)}
+          disabled={disabled}
           aria-label={interpolate(list.editLabel, { name: flag.name })}
-          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand active:scale-[0.96]"
+          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
         >
           {list.edit}
         </button>
@@ -72,14 +75,14 @@ function TableRow({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & Row
   );
 }
 
-function Card({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & RowActions) {
+function Card({ flag, disabled, onToggle, onEdit }: { flag: FeatureFlagSetting } & RowActions) {
   return (
     <li className="rounded-2xl border border-border bg-background p-4">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 font-mono text-[13px] font-medium break-all text-foreground">{flag.name}</span>
         <span className="flex h-11 flex-none items-center gap-2.5">
           <StatusText enabled={flag.enabled} />
-          <FlagSwitch flag={flag} onToggle={onToggle} />
+          <FlagSwitch flag={flag} disabled={disabled} onToggle={onToggle} />
         </span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-3">
@@ -89,8 +92,9 @@ function Card({ flag, onToggle, onEdit }: { flag: FeatureFlagSetting } & RowActi
         <button
           type="button"
           onClick={() => onEdit(flag)}
+          disabled={disabled}
           aria-label={interpolate(list.editLabel, { name: flag.name })}
-          className="h-11 flex-none rounded-lg border border-border px-4 text-sm font-semibold text-foreground"
+          className="h-11 flex-none rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50"
         >
           {list.edit}
         </button>
@@ -113,10 +117,11 @@ function AudienceCell({ flag }: { flag: FeatureFlagSetting }) {
   );
 }
 
-function FlagSwitch({ flag, onToggle }: { flag: FeatureFlagSetting; onToggle: RowActions["onToggle"] }) {
+function FlagSwitch({ flag, disabled, onToggle }: { flag: FeatureFlagSetting } & Omit<RowActions, "onEdit">) {
   return (
     <Switch
       checked={flag.enabled}
+      disabled={disabled}
       onCheckedChange={() => onToggle(flag)}
       aria-label={interpolate(list.switchLabel, { name: flag.name })}
     />

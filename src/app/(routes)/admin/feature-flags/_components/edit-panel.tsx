@@ -4,9 +4,17 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { saveErrorMessage } from "@/lib/admin/feature-flags/messages";
-import { type FlagDraft, draftError, draftOf, draftRequest, percentageInput } from "@/lib/admin/feature-flags/settings";
+import {
+  type FlagDraft,
+  draftError,
+  draftOf,
+  draftRequest,
+  percentageInput,
+  saveConfirmation,
+} from "@/lib/admin/feature-flags/settings";
 import type { Audience, FeatureFlagRequest, FeatureFlagSetting } from "@/lib/admin/feature-flags/types";
 import { t } from "@/lib/l10n";
 
@@ -14,7 +22,7 @@ import { UserPicker } from "./user-picker";
 
 const common = t("common");
 const texts = t("admin").featureFlags.panel;
-const list = t("admin").featureFlags.list;
+const { list, saveForEveryone } = t("admin").featureFlags;
 
 type EditPanelProps = {
   /** A flag aberta; `null` com o painel fechado. */
@@ -27,9 +35,16 @@ type EditPanelProps = {
 /** O painel lateral de uma flag. Trabalha num rascunho: só "Salvar" muda a flag. */
 export function EditPanel({ flag, onSave, onSaved, onClose }: EditPanelProps) {
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  // O Esc chega aqui mesmo com a confirmação aberta: nesse caso ele fecha só a confirmação.
+  const close = () => {
+    if (confirming) setConfirming(false);
+    else if (!saving) onClose();
+  };
 
   return (
-    <Dialog.Root open={flag !== null} onOpenChange={(open) => !open && !saving && onClose()}>
+    <Dialog.Root open={flag !== null} onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm" />
         <Dialog.Content
@@ -42,6 +57,8 @@ export function EditPanel({ flag, onSave, onSaved, onClose }: EditPanelProps) {
               flag={flag}
               saving={saving}
               onSavingChange={setSaving}
+              confirming={confirming}
+              onConfirmingChange={setConfirming}
               onSave={onSave}
               onSaved={onSaved}
             />
@@ -56,21 +73,38 @@ type PanelBodyProps = Pick<EditPanelProps, "onSave" | "onSaved"> & {
   flag: FeatureFlagSetting;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
+  confirming: boolean;
+  onConfirmingChange: (confirming: boolean) => void;
 };
 
-function PanelBody({ flag, saving, onSavingChange, onSave, onSaved }: PanelBodyProps) {
+function PanelBody({
+  flag,
+  saving,
+  onSavingChange,
+  confirming,
+  onConfirmingChange,
+  onSave,
+  onSaved,
+}: PanelBodyProps) {
   const [draft, setDraft] = useState(() => draftOf(flag));
   const [error, setError] = useState<string | null>(null);
+  const confirmation = saveConfirmation(flag, draft);
 
   const change = (patch: Partial<FlagDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setError(null);
   };
 
-  const save = async () => {
+  const submit = () => {
     const invalid = draftError(draft);
     setError(invalid);
     if (invalid) return;
+    if (confirmation) onConfirmingChange(true);
+    else void save();
+  };
+
+  const save = async () => {
+    onConfirmingChange(false);
     onSavingChange(true);
     try {
       onSaved(await onSave(flag.name, draftRequest(draft)));
@@ -90,7 +124,8 @@ function PanelBody({ flag, saving, onSavingChange, onSave, onSaved }: PanelBodyP
         </div>
         <Dialog.Close
           aria-label={common.close}
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          disabled={saving}
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </Dialog.Close>
@@ -118,6 +153,17 @@ function PanelBody({ flag, saving, onSavingChange, onSave, onSaved }: PanelBodyP
         )}
       </div>
 
+      {confirmation && (
+        <ConfirmDialog
+          open={confirming}
+          tone="brand"
+          {...confirmation}
+          confirmLabel={saveForEveryone.confirm}
+          onConfirm={() => void save()}
+          onCancel={() => onConfirmingChange(false)}
+        />
+      )}
+
       <footer className="border-t border-border px-6 py-4">
         {error && (
           <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -133,7 +179,7 @@ function PanelBody({ flag, saving, onSavingChange, onSave, onSaved }: PanelBodyP
           </Dialog.Close>
           <button
             type="button"
-            onClick={() => void save()}
+            onClick={submit}
             disabled={saving}
             className="h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-foreground hover:bg-brand-strong disabled:opacity-50"
           >

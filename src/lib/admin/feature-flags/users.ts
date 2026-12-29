@@ -34,7 +34,8 @@ export function userOptions(data: unknown, chosen: string[]): UserOptions {
   return { users, allChosen: found.length > 0 && users.length === 0 };
 }
 
-/** "ana@exemplo.com · Responsável". */
+/** "ana@exemplo.com · Responsável"; só o e-mail se a API mandar um tipo que a tela não conhece. */
 export function userDetail(user: FlagUser): string {
-  return `${user.email} · ${types[user.type]}`;
+  const type: string | undefined = types[user.type];
+  return type ? `${user.email} · ${type}` : user.email;
 }

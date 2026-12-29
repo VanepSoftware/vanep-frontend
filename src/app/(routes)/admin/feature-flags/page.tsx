@@ -19,7 +19,7 @@ import { FlagList, FlagListSkeleton } from "./_components/flag-list";
 import { TurnedOffToast } from "./_components/turned-off-toast";
 
 const texts = t("admin").featureFlags;
-const { list, notices } = texts;
+const { errors, list, notices } = texts;
 
 /** O retorno da última ação. Só um por vez: a ação seguinte toma o lugar. */
 type Feedback =
@@ -62,47 +62,72 @@ function FlagSettings({ loaded }: { loaded: FeatureFlagSetting[] }) {
   const [flags, setFlags] = useState(loaded);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [turningOn, setTurningOn] = useState<FeatureFlagSetting | null>(null);
-  const [turningOff, setTurningOff] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<FeatureFlagSetting | null>(null);
 
   const dismiss = useCallback(() => setFeedback(null), []);
 
   /** Grava e põe na lista o que a API devolveu. */
   const save = useCallback(async (name: string, request: FeatureFlagRequest) => {
-    const saved = await fetchJson<FeatureFlagSetting>(featureFlagUrl(name), {
-      method: "PUT",
-      body: JSON.stringify(request),
-    });
-    setFlags((current) => current.map((flag) => (flag.name === name ? saved : flag)));
-    return saved;
+    setSaving(true);
+    try {
+      const saved = await fetchJson<FeatureFlagSetting>(featureFlagUrl(name), {
+        method: "PUT",
+        body: JSON.stringify(request),
+      });
+      setFlags((current) => current.map((flag) => (flag.name === name ? saved : flag)));
+      return saved;
+    } finally {
+      setSaving(false);
+    }
   }, []);
 
-  /** Desligar vale na hora e pode ser desfeito; ligar pede confirmação. */
-  const turnOff = async (flag: FeatureFlagSetting) => {
-    if (turningOff) return;
-    setTurningOff(true);
+  /**
+   * Relê a flag antes de agir. O `PUT` troca a configuração inteira, então agir sobre uma
+   * lista antiga apagaria o que outra pessoa mudou. `null` se não deu para ler.
+   */
+  const readCurrent = async (name: string): Promise<FeatureFlagSetting | null> => {
     setFeedback(null);
+    setReading(true);
+    try {
+      const current = await fetchJson<FeatureFlagSetting[]>(FEATURE_FLAGS_URL);
+      setFlags(current);
+      const flag = current.find((other) => other.name === name);
+      if (!flag) setFeedback({ kind: "error", message: errors.notFound });
+      return flag ?? null;
+    } catch {
+      setFeedback({ kind: "error", message: list.error.message });
+      return null;
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const turnOff = async (flag: FeatureFlagSetting) => {
     try {
       setFeedback({ kind: "turnedOff", flag: await save(flag.name, toggleRequest(flag, false)) });
     } catch (error) {
       setFeedback({ kind: "error", message: saveErrorMessage(error) });
-    } finally {
-      setTurningOff(false);
     }
   };
 
-  const toggle = (flag: FeatureFlagSetting) => {
-    if (flag.enabled) {
-      void turnOff(flag);
+  /** Desligar vale na hora e pode ser desfeito; ligar pede confirmação. */
+  const toggle = async (shown: FeatureFlagSetting) => {
+    const flag = await readCurrent(shown.name);
+    if (!flag) return;
+    if (flag.enabled !== shown.enabled) {
+      setFeedback({ kind: "success", message: interpolate(notices.changedElsewhere, { name: flag.name }) });
+    } else if (flag.enabled) {
+      await turnOff(flag);
     } else {
-      setFeedback(null);
       setTurningOn(flag);
     }
   };
 
-  const edit = (flag: FeatureFlagSetting) => {
-    setFeedback(null);
-    setEditing(flag);
+  const edit = async (shown: FeatureFlagSetting) => {
+    const flag = await readCurrent(shown.name);
+    if (flag) setEditing(flag);
   };
 
   return (
@@ -117,7 +142,12 @@ function FlagSettings({ loaded }: { loaded: FeatureFlagSetting[] }) {
         </Notice>
       )}
 
-      <FlagList flags={flags} onToggle={toggle} onEdit={edit} />
+      <FlagList
+        flags={flags}
+        disabled={reading || saving}
+        onToggle={(flag) => void toggle(flag)}
+        onEdit={(flag) => void edit(flag)}
+      />
       <p className="mt-4 text-sm text-muted-foreground">{listFooter(flags)}</p>
 
       {turningOn && (

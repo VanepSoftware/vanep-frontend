@@ -19,7 +19,7 @@ const json = (body: unknown, status = 200) =>
 const problem = (status: number, code: string) => json({ status, code }, status);
 
 /** Uma API em memória; `failures` força a resposta de uma rota ("PUT /api/admin/..."). */
-function stubApi(flags = FLAGS, failures: Record<string, () => Response> = {}) {
+function stubApi(flags = FLAGS, failures: Record<string, () => Response | Promise<Response>> = {}) {
   const puts: { url: string; body: FeatureFlagRequest }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -44,7 +44,7 @@ const table = async () => within(await screen.findByRole("table"));
 const flagSwitch = async (name: string) => (await table()).getByRole("switch", { name: `${name} ligada` });
 const openPanel = async (name: string) => {
   fireEvent.click((await table()).getByRole("button", { name: `Editar ${name}` }));
-  return within(screen.getByRole("dialog", { name: "Editar feature flag" }));
+  return within(await screen.findByRole("dialog", { name: "Editar feature flag" }));
 };
 
 describe("FeatureFlagsPage", () => {
@@ -102,6 +102,24 @@ describe("FeatureFlagsPage", () => {
     expect((await flagSwitch("DRIVER_CHAT")).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("blocks the list while a change is being saved", async () => {
+    let answer: (response: Response) => void = () => {};
+    const { puts } = stubApi(FLAGS, {
+      "PUT /api/admin/feature-flags/DRIVER_CHAT": () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+    render(<FeatureFlagsPage />);
+    fireEvent.click(await flagSwitch("DRIVER_CHAT"));
+
+    const edit = (await table()).getByRole("button", { name: "Editar DRIVER_CHAT" }) as HTMLButtonElement;
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(edit.disabled).toBe(true);
+    expect(((await flagSwitch("ABSENCE_NOTICE")) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => answer(json({ ...FLAGS[0], enabled: false })));
+    expect(edit.disabled).toBe(false);
+    expect((await flagSwitch("DRIVER_CHAT")).getAttribute("aria-checked")).toBe("false");
+  });
+
   it("keeps the flag as it was when turning off fails", async () => {
     stubApi(FLAGS, { "PUT /api/admin/feature-flags/DRIVER_CHAT": () => problem(403, "auth.forbidden") });
     render(<FeatureFlagsPage />);
@@ -114,9 +132,9 @@ describe("FeatureFlagsPage", () => {
     const { puts } = stubApi();
     render(<FeatureFlagsPage />);
     fireEvent.click(await flagSwitch("ABSENCE_NOTICE"));
-    expect(screen.getByText("Vale para todos de uma vez")).toBeTruthy();
+    expect(await screen.findByText("Vale para todos de uma vez")).toBeTruthy();
     expect(puts).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Ligar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ligar" }));
     expect(await screen.findByText(/^ABSENCE_NOTICE ligada\./)).toBeTruthy();
     expect(puts[0].body).toEqual({ enabled: true });
   });
@@ -138,6 +156,82 @@ describe("FeatureFlagsPage", () => {
     expect(puts[0].body).toEqual({ enabled: true, percentage: 50 });
     expect(screen.queryByRole("dialog", { name: "Editar feature flag" })).toBeNull();
     expect((await table()).getByText("50% dos usuários")).toBeTruthy();
+  });
+
+  it("confirms before the panel releases a flag to everyone", async () => {
+    const { puts } = stubApi();
+    render(<FeatureFlagsPage />);
+    const panel = await openPanel("DRIVER_CHAT");
+    fireEvent.click(panel.getByRole("radio", { name: "Todos os usuários" }));
+    fireEvent.click(panel.getByRole("button", { name: "Salvar" }));
+    const confirmation = () => screen.queryByRole("dialog", { name: "Liberar DRIVER_CHAT para todos?" });
+    expect(confirmation()).toBeTruthy();
+
+    // O Esc fecha só a confirmação: o painel continua aberto, com o rascunho.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(confirmation()).toBeNull();
+    expect((panel.getByRole("radio", { name: "Todos os usuários" }) as HTMLInputElement).checked).toBe(true);
+    expect(puts).toHaveLength(0);
+
+    fireEvent.click(panel.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Liberar para todos" }));
+    expect(await screen.findByText(/^DRIVER_CHAT salva\./)).toBeTruthy();
+    expect(puts.map(({ body }) => body)).toEqual([{ enabled: true }]);
+  });
+
+  describe("when another admin changed the flag after the page loaded", () => {
+    async function openStalePage(change: Partial<FeatureFlagSetting>, name: string) {
+      let flags = FLAGS;
+      const api = stubApi(FLAGS, { "GET /api/admin/feature-flags": () => json(flags) });
+      render(<FeatureFlagsPage />);
+      await table();
+      flags = FLAGS.map((flag) => (flag.name === name ? { ...flag, ...change } : flag));
+      return api;
+    }
+
+    it("confirms turning on with the current rule", async () => {
+      const { puts } = await openStalePage({ userTokens: ["ana", "bruno"] }, "ABSENCE_NOTICE");
+      fireEvent.click(await flagSwitch("ABSENCE_NOTICE"));
+      expect(await screen.findByText("A funcionalidade vai aparecer para 2 usuários escolhidos.")).toBeTruthy();
+      expect(screen.queryByText("Vale para todos de uma vez")).toBeNull();
+      fireEvent.click(await screen.findByRole("button", { name: "Ligar" }));
+      await waitFor(() => expect(puts[0]?.body).toEqual({ enabled: true, userTokens: ["ana", "bruno"] }));
+    });
+
+    it("turns off keeping the current rule", async () => {
+      const { puts } = await openStalePage({ percentage: 5 }, "DRIVER_CHAT");
+      fireEvent.click(await flagSwitch("DRIVER_CHAT"));
+      await waitFor(() => expect(puts[0]?.body).toEqual({ enabled: false, percentage: 5 }));
+      expect(await screen.findByRole("button", { name: "Desfazer" })).toBeTruthy();
+    });
+
+    it("opens the panel with the current rule", async () => {
+      await openStalePage({ percentage: 5 }, "DRIVER_CHAT");
+      const panel = await openPanel("DRIVER_CHAT");
+      expect((panel.getByRole("textbox", { name: /Percentual, de 1 a 100/ }) as HTMLInputElement).value).toBe("5");
+    });
+
+    it("only refreshes the list when the flag is already as asked", async () => {
+      const { puts } = await openStalePage({ enabled: true }, "ABSENCE_NOTICE");
+      fireEvent.click(await flagSwitch("ABSENCE_NOTICE"));
+      expect(await screen.findByText(/^ABSENCE_NOTICE já tinha mudado/)).toBeTruthy();
+      expect((await flagSwitch("ABSENCE_NOTICE")).getAttribute("aria-checked")).toBe("true");
+      expect(puts).toHaveLength(0);
+    });
+  });
+
+  it("changes nothing when the current rule cannot be read", async () => {
+    let failing = false;
+    const { puts } = stubApi(FLAGS, {
+      "GET /api/admin/feature-flags": () => (failing ? problem(500, "internal.error") : json(FLAGS)),
+    });
+    render(<FeatureFlagsPage />);
+    const turnedOff = await flagSwitch("ABSENCE_NOTICE");
+    failing = true;
+    fireEvent.click(turnedOff);
+    expect(await screen.findByText("Não foi possível carregar as feature flags.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ligar" })).toBeNull();
+    expect(puts).toHaveLength(0);
   });
 
   it("closes without saving", async () => {
@@ -198,5 +292,6 @@ describe("FeatureFlagsPage", () => {
     const panel = await openPanel("DRIVER_CHAT");
     expect((panel.getByRole("textbox", { name: "Adicionar usuário" }) as HTMLInputElement).disabled).toBe(true);
     expect(panel.getByText(/O limite de 100 usuários foi atingido/)).toBeTruthy();
+    expect(await panel.findAllByText("Usuário não encontrado")).toHaveLength(100);
   });
 });
