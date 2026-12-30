@@ -43,7 +43,7 @@ A motivação, o escopo e as fases estão no `proposal.md`. Os requisitos estão
 - **Rotas de ação:**
   - `PATCH /{token}` `{status}` (`update_contract`):
     - transições pela `ContractTransitionPolicy`: `AWAITING_SIGNATURES → SIGNED|CANCELLED`, `SIGNED → ACTIVE|CANCELLED`, `ACTIVE → SUSPENDED|ENDED|TERMINATED|SUPERSEDED` e `SUSPENDED → ACTIVE|ENDED|TERMINATED`;
-    - `SIGNED` num contrato com documento: 409 `contract.signature.required`;
+    - `SIGNED`: sempre 409 `contract.signature.required`, com ou sem documento (VAN-169);
     - `CANCELLED` com documento consulta a Autentique antes: 409 `contract.signature.already_signed`, ou 503 `contract.signature.provider_unavailable`;
     - transição fora da política: 409 `contract.status.invalid_transition`;
     - `SUPERSEDED`: 409 `contract.status.requires_successor`.
@@ -227,7 +227,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 |---|---|---|---|---|
 | 1 | `DOCUMENT_FAILED` | vermelha, `alert` | Falha ao gerar o documento | Gerar documento de novo (principal) |
 | 2 | `SEND_FAILED` | vermelha, `alert` | Falha no envio para assinatura | Enviar de novo (principal); com e-mail recusado, também Ver cliente e/ou Ver motorista |
-| 3 | `AWAITING_SEND` e a assinatura desligada (D16) | cinza, `status` | Assinatura eletrônica desligada neste ambiente | Enviar para assinatura (desabilitado) |
+| 3 | `AWAITING_SEND` sem `sendRequested` e a assinatura não liberada (D16) | cinza, `status` | Assinatura ainda não liberada para este motorista | Enviar para assinatura (principal) |
 | 4 | `AWAITING_SEND` sem `sendRequested` | âmbar, `status` | Contrato não enviado para assinatura | Enviar para assinatura (principal), Cancelar contrato |
 | 5 | aguardando uma parte e `documentMissingAt` | vermelha, `alert` | Documento não encontrado na Autentique | Cancelar contrato |
 | 6 | aguardando uma parte e `deliveryFailedAt` de quem está na vez | âmbar, `status` | E-mail de assinatura não entregue | Ver motorista, ou Ver cliente |
@@ -304,8 +304,7 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 
 | Contrato | Itens (além de "Copiar nº do contrato") |
 |---|---|
-| `AWAITING_SIGNATURES` com documento | Cancelar contrato ("Avisa as partes e bloqueia a assinatura", ou "Avisa as partes" antes do envio); Excluir contrato |
-| `AWAITING_SIGNATURES` sem documento | Marcar como assinado ("Assinado fora da Vanep"); Cancelar contrato; Excluir contrato |
+| `AWAITING_SIGNATURES` | Cancelar contrato ("Avisa as partes e bloqueia a assinatura", ou "Avisa as partes" antes do envio); Excluir contrato |
 | `SIGNED` | Colocar em vigor ("Libera o contrato para a rota a partir do início"); Cancelar contrato ("Avisa as partes"); Excluir (bloqueado: "Cancele antes") |
 | `ACTIVE` | Suspender contrato ("Pausa o contrato até ser reativado"); Encerrar contrato ("Fim combinado do período"); Rescindir contrato ("Fim antes do período"); Excluir (bloqueado) |
 | `SUSPENDED` | Reativar contrato; Encerrar; Rescindir; Excluir (bloqueado) |
@@ -327,7 +326,6 @@ Aparece no máximo uma faixa, a primeira que valer nesta ordem (`contractBanner`
 | Suspender | Suspender este contrato? | O contrato fica pausado até ser reativado. | Suspender (danger) |
 | Encerrar | Encerrar este contrato? | Fim combinado do período. Não pode ser desfeito. | Encerrar (danger) |
 | Rescindir | Rescindir este contrato? | Fim antes do período. Não pode ser desfeito. | Rescindir (danger) |
-| Marcar como assinado | Marcar como assinado? | Use só para contrato criado pela equipe e assinado fora da Vanep. | Marcar como assinado (brand) |
 
 - **Respostas do cancelar:**
   - 409 `already_signed`: o diálogo mostra "O contrato não foi cancelado porque as duas partes já assinaram. Ele será finalizado em até 1 minuto, e a página será atualizada automaticamente." e fica só com "Fechar". A página relê o contrato e entra na atualização sozinha (D8);
@@ -366,13 +364,14 @@ A sessão não traz as permissões. O front mostra todas as ações que fazem se
 
 Esconder por permissão fica para quando a sessão trouxer as permissões. Não há task para isso hoje.
 
-### D16. Assinatura desligada
+### D16. Assinatura ainda não liberada
 
-A tela não sabe de antemão se a assinatura está ligada no ambiente (decisão do dono em 05/12/2026).
+A assinatura é liberada por motorista, pela flag `CONTRACT_SIGNATURE` (VAN-169). A tela não sabe de antemão se ela está ligada (decisão do dono em 05/12/2026).
 
 1. "Enviar para assinatura" fica habilitado.
 2. Um 409 `contract.signature.disabled` fecha o diálogo e liga um estado local da página (`signingDisabled`).
-3. Esse estado troca a faixa pela de número 3 do D9, que diz "Novos contratos não são enviados para assinatura enquanto `VANEP_SIGNATURE_ENABLED` estiver desligada", com o botão desabilitado.
+3. Esse estado troca a faixa pela de número 3 do D9, que diz "Assinatura ainda não liberada para este motorista", com o botão habilitado: depois de ligar a flag, a equipe envia de novo sem recarregar a página.
+4. Com o 202, o contrato volta com `sendRequested` e a faixa some.
 
 O estado vale até a página ser recarregada.
 

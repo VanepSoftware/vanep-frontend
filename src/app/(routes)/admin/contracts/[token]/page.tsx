@@ -111,7 +111,7 @@ function ContractView({
     );
   };
 
-  const renderBannerAction = (action: BannerAction, { primary, disabled }: { primary: boolean; disabled: boolean }) => {
+  const renderBannerAction = (action: BannerAction, { primary }: { primary: boolean }) => {
     if (action !== "retryDocument" && action !== "sendForSignature" && action !== "cancel") return null;
     const label =
       action === "sendForSignature" && banner?.kind === "sendFailed"
@@ -120,7 +120,7 @@ function ContractView({
     return (
       <button
         type="button"
-        disabled={disabled || actions.busy}
+        disabled={actions.busy}
         onClick={() => actions.open(action)}
         className={primary ? BANNER_BUTTON.primary : BANNER_BUTTON.secondary}
       >

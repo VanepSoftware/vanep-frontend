@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useContractActionCount } from "@/components/admin/contract-action-count";
+import { EmptyCard } from "@/components/admin/empty-card";
 import { ListPager } from "@/components/admin/list-pager";
 import { LoadError } from "@/components/admin/load-error";
 import { SearchBox } from "@/components/admin/search-box";
@@ -41,7 +42,7 @@ import { interpolate, t } from "@/lib/l10n";
 import { ContractTable } from "./_components/contract-table";
 import { FilterButton, FilterChips } from "./_components/filter-bar";
 import { FilterPanel } from "./_components/filter-panel";
-import { EmptyCard, ListEmpty } from "./_components/list-empty";
+import { ListEmpty } from "./_components/list-empty";
 import { ViewToggle } from "./_components/view-toggle";
 
 const contracts = t("admin").contracts;

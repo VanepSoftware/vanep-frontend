@@ -57,9 +57,8 @@ describe("contractMenu", () => {
     ]);
   });
 
-  it("offers marking as signed only for a contract made by the team", () => {
+  it("never offers marking a contract as signed, not even without a document", () => {
     expect(contractMenu(contract({ document: null, signature: null })).map((item) => item.action)).toEqual([
-      "markSigned",
       "cancel",
       "delete",
     ]);
@@ -125,7 +124,6 @@ describe("confirmations and requests", () => {
     });
     expect(actionRequest("reactivate", "c1").init.body).toBe('{"status":"ACTIVE"}');
     expect(actionRequest("cancel", "c1").init.body).toBe('{"status":"CANCELLED"}');
-    expect(actionRequest("markSigned", "c1").init.body).toBe('{"status":"SIGNED"}');
     expect(actionRequest("delete", "c1")).toEqual({ url: "/api/admin/contracts/c1", init: { method: "DELETE" } });
     expect(actionRequest("sendForSignature", "c1").url).toBe("/api/admin/contracts/c1/signature/retry");
     expect(actionRequest("retryDocument", "c1")).toEqual({
