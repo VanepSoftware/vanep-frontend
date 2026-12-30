@@ -79,11 +79,6 @@ export const ApiErrorCodes = {
   CONTRACT_SIGNATURE_PROVIDER_UNAVAILABLE: "contract.signature.provider_unavailable",
   CONTRACT_SIGNATURE_CANCEL_FIRST: "contract.signature.cancel_first",
 
-  // Cargos e permissões
-  ROLE_PERMISSION_NAME_DUPLICATE: "role_permission.name.duplicate",
-  ROLE_PERMISSION_NOT_FOUND: "role_permission.not_found",
-  ROLE_NOT_FOUND: "role.not_found",
-
   // Feature flags (VAN-83)
   FEATURE_FLAG_NOT_FOUND: "feature_flag.not_found",
   USER_ACCOUNT_NOT_FOUND: "user.account.not_found",
