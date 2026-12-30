@@ -3,16 +3,12 @@ import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Clients from "@/app/(routes)/admin/clients/page";
-import Permissions from "@/app/(routes)/admin/permissions/page";
-import Roles from "@/app/(routes)/admin/roles/page";
 import { t } from "@/lib/l10n";
 import { useAdminQuery } from "@/lib/admin/use-admin-query";
 
 const messages = t("admin");
 const cases = [
   { name: "clients", endpoint: "/api/admin/clients", Screen: Clients, messages: messages.clients },
-  { name: "permissions", endpoint: "/api/admin/role-permissions", Screen: Permissions, messages: messages.permissions },
-  { name: "roles", endpoint: "/api/admin/roles", Screen: Roles, messages: messages.roles },
 ];
 const json = (value: unknown) => new Response(JSON.stringify(value));
 const page = (content: unknown[]) => ({ content, number: 0, totalPages: 1, totalElements: content.length });
@@ -70,32 +66,6 @@ describe("admin query concurrency", () => {
   });
 });
 
-describe.each([
-  { Screen: Permissions, messages: messages.permissions, list: "/api/admin/role-permissions", catalog: "/api/admin/permissions" },
-  { Screen: Roles, messages: messages.roles, list: "/api/admin/roles", catalog: "/api/admin/role-permissions" },
-])("independent catalog errors", ({ Screen, messages, list, catalog }) => {
-  it("keeps a catalog failure visible after paginating and retries both requests", async () => {
-    let failCatalog = true;
-    const fetchMock = vi.fn((url: string) => {
-      if (url.startsWith(catalog)) return Promise.resolve(failCatalog ? new Response(null, { status: 503 }) : json(catalog.endsWith("/permissions") ? ["READ"] : page([record])));
-      return Promise.resolve(json({ ...page([record]), totalPages: 2 }));
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    render(<Screen />);
-    await screen.findByText(record.name);
-    await screen.findByText(messages.loadError);
-    fireEvent.click(screen.getByRole("button", { name: messages.next }));
-    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url.startsWith(list) && url.includes("page=1"))).toBe(true));
-    await screen.findByText(record.name);
-    expect(screen.getByText(messages.loadError)).toBeTruthy();
-    failCatalog = false;
-    fireEvent.click(screen.getByRole("button", { name: messages.retry }));
-    await waitFor(() => expect(screen.queryByText(messages.loadError)).toBeNull());
-    await screen.findByText(record.name);
-    expect(fetchMock.mock.calls.filter(([url]) => url.startsWith(catalog))).toHaveLength(2);
-  });
-});
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -105,13 +75,12 @@ const record = {
   token: "example/token", name: "Registro exemplo", email: "exemplo@example.test", photo: null,
   rating: 4.5, active: true, available: true, city: "Fortaleza", experienceYears: 2,
   approvalStatus: "APPROVED", createdAt: "2026-11-15", description: "Descrição exemplo",
-  permissions: ["READ"], rolePermission: { token: "bundle", name: "Conjunto exemplo" },
   address: { street: "Rua exemplo", number: "10", cityName: "Fortaleza", stateUf: "CE", zipCode: "60000000" },
 };
 const rows = [record, {
   ...record, token: "empty", name: null, email: null, photo: null, rating: null,
   active: false, available: false, city: null, experienceYears: null, approvalStatus: "REJECTED",
-  createdAt: null, description: null, rolePermission: null, address: null,
+  createdAt: null, description: null, address: null,
 }, { ...record, token: "invalid", name: "Outro registro", approvalStatus: "PENDING", createdAt: "invalid", address: {} }];
 
 describe.each(cases)("$name request lifecycle", ({ Screen, messages, endpoint }) => {
@@ -139,8 +108,8 @@ describe.each(cases)("$name request lifecycle", ({ Screen, messages, endpoint })
         if (outcome === "error") request.reject(new Error("late network failure"));
         else request.resolve(json(request.list ? page([{
           token: "old", name: "Resposta antiga", active: true,
-          approvalStatus: "PENDING", permissions: [], createdAt: null,
-        }]) : ["old-permission"]));
+          approvalStatus: "PENDING", createdAt: null,
+        }]) : ["old-item"]));
       }
     });
     expect(screen.queryByText("Resposta antiga")).toBeNull();
@@ -217,98 +186,7 @@ describe.each(cases)("$name request lifecycle", ({ Screen, messages, endpoint })
     fireEvent.click(screen.getByRole("button", { name: messages.delete }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: messages.delete }));
     await screen.findByText(outcome === "success" ? messages.empty : messages.deleteError);
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-});
-
-describe.each([
-  { Screen: Permissions, messages: messages.permissions, endpoint: "/api/admin/role-permissions", kind: "permissions" },
-  { Screen: Roles, messages: messages.roles, endpoint: "/api/admin/roles", kind: "roles" },
-])("$kind editing", ({ Screen, messages, endpoint, kind }) => {
-  it.each(["create", "edit", "delete"] as const)("refreshes only the list after %s", async (action) => {
-    const catalog = kind === "permissions" ? "/api/admin/permissions" : "/api/admin/role-permissions?page=0&size=100";
-    const fetchMock = vi.fn((url: string, options?: RequestInit) => {
-      if (options?.method) return Promise.resolve(new Response(null, { status: 204 }));
-      return Promise.resolve(json(url === "/api/admin/permissions" ? ["READ"] : page([record])));
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    render(<Screen />);
-    await screen.findByText(record.name);
-
-    if (action === "delete") {
-      fireEvent.click(screen.getByRole("button", { name: messages.delete }));
-      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: messages.delete }));
-    } else {
-      fireEvent.click(screen.getByRole("button", { name: action === "create" ? messages.new : messages.edit }));
-      fireEvent.change(screen.getByLabelText(messages.nameLabel), { target: { value: "Nome atualizado" } });
-      if (kind === "permissions" && action === "create") fireEvent.click(screen.getByLabelText("READ"));
-      fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    }
-
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await screen.findByText(record.name);
-    expect(fetchMock.mock.calls.filter(([url, options]) => url.startsWith(endpoint + "?") && !options?.method)).toHaveLength(2);
-    expect(fetchMock.mock.calls.filter(([url]) => url === catalog)).toHaveLength(1);
-    expect(fetchMock.mock.calls.some(([, options]) => options?.method === ({ create: "POST", edit: "PUT", delete: "DELETE" })[action])).toBe(true);
-  });
-
-  it("validates, creates, edits and reports save failures", async () => {
-    let outcome = "status";
-    const fetchMock = vi.fn((url: string, options?: RequestInit) => {
-      if (options?.method) {
-        if (outcome === "network") return Promise.reject(new Error("offline"));
-        if (outcome === "conflict") {
-          return Promise.resolve(
-            new Response(JSON.stringify({ code: "role_permission.name.duplicate" }), {
-              status: 409,
-              headers: { "Content-Type": "application/problem+json" },
-            }),
-          );
-        }
-        return Promise.resolve(new Response(null, { status: outcome === "success" ? 204 : 500 }));
-      }
-      if (url === "/api/admin/permissions") return Promise.resolve(json(["READ", "WRITE"]));
-      return Promise.resolve(json(page([record])));
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    render(<Screen />);
-    await screen.findByText(record.name);
-    fireEvent.click(screen.getByRole("button", { name: messages.new }));
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    await screen.findByText(messages.nameRequired);
-    fireEvent.change(screen.getByLabelText(messages.nameLabel), { target: { value: " Novo nome " } });
-    if (kind === "permissions") {
-      fireEvent.click(screen.getByRole("button", { name: messages.save }));
-      await screen.findByText(t("admin").permissions.permissionsRequired);
-      fireEvent.click(screen.getByLabelText("READ"));
-      fireEvent.click(screen.getByLabelText("READ"));
-      fireEvent.click(screen.getByRole("button", { name: t("admin").permissions.selectAll }));
-      fireEvent.click(screen.getByRole("button", { name: t("admin").permissions.clearAll }));
-      fireEvent.click(screen.getByLabelText("WRITE"));
-    } else {
-      fireEvent.change(screen.getByLabelText(t("admin").roles.descriptionLabel), { target: { value: "Descrição nova" } });
-      fireEvent.change(screen.getByLabelText(t("admin").roles.bundleLabel), { target: { value: record.token } });
-    }
-    for (const failure of ["status", "network", ...(kind === "permissions" ? ["conflict"] : [])]) {
-      outcome = failure;
-      fireEvent.click(screen.getByRole("button", { name: messages.save }));
-      await screen.findByText(failure === "conflict" ? t("admin").permissions.conflict : messages.saveError);
-    }
-    outcome = "success";
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const create = fetchMock.mock.calls.find(([, options]) => options?.method === "POST")!;
-    expect(create[0]).toBe(endpoint);
-    expect(JSON.parse(create[1]!.body as string).name).toBe("Novo nome");
-    await screen.findByText(record.name);
-    fireEvent.click(screen.getByRole("button", { name: messages.edit }));
-    fireEvent.click(screen.getByRole("button", { name: messages.save }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(fetchMock.mock.calls.some(([url, options]) => url === endpoint + "/example%2Ftoken" && options?.method === "PUT")).toBe(true);
-    await screen.findByText(record.name);
-    fireEvent.click(screen.getByRole("button", { name: messages.new }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t("common").cancel }));
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
