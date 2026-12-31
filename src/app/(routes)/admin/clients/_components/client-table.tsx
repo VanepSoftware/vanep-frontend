@@ -61,8 +61,8 @@ function Row({ row }: { row: ClientRow }) {
           className="relative z-10"
         />
       </span>
-      <OptionalText value={row.dependents} empty={list.noDependents} />
-      <OptionalText value={row.city} empty={list.noCity} />
+      <OptionalText value={row.dependents} />
+      <OptionalText value={row.city} />
       <span>
         <Chip tone={row.contract.tone}>{row.contract.label}</Chip>
       </span>
@@ -71,13 +71,13 @@ function Row({ row }: { row: ClientRow }) {
   );
 }
 
-function OptionalText({ value, empty }: { value: string | null; empty: string }) {
+function OptionalText({ value }: { value: string | null }) {
   return value ? (
     <span className="truncate" title={value}>
       {value}
     </span>
   ) : (
-    <span className="truncate text-muted-foreground">{empty}</span>
+    <span className="truncate text-muted-foreground">{list.noValue}</span>
   );
 }
 

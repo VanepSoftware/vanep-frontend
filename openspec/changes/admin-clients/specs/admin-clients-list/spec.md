@@ -6,7 +6,7 @@ A lista de clientes do painel (`/admin/clients`). Canvas: página "Clientes", se
 
 ### Requirement: Colunas e linha
 
-A lista SHALL ter as colunas Responsável, E-mail, Dependentes, Cidade e Contrato, com 20 linhas por página e o cadastro mais recente primeiro. Dependentes SHALL mostrar os primeiros nomes, "O próprio" quando o responsável é o único aluno e "Nenhum" sem dependentes. Contrato SHALL mostrar um chip pela tabela do design D3. A linha inteira SHALL abrir a página do cliente.
+A lista SHALL ter as colunas Responsável, E-mail, Dependentes, Cidade e Contrato, com 20 linhas por página e o cadastro mais recente primeiro. Dependentes SHALL mostrar os primeiros nomes, "O próprio" quando o responsável é o único aluno e "-" sem dependentes. Contrato SHALL mostrar um chip pela tabela do design D3. A linha inteira SHALL abrir a página do cliente.
 
 #### Scenario: Linha de um cliente
 
@@ -16,7 +16,7 @@ A lista SHALL ter as colunas Responsável, E-mail, Dependentes, Cidade e Contrat
 #### Scenario: Sem endereço
 
 - **WHEN** o cliente não tem endereço
-- **THEN** a coluna Cidade mostra "Não informada"
+- **THEN** a coluna Cidade mostra "-"
 
 ### Requirement: Copiar o e-mail
 

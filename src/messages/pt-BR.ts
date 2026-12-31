@@ -337,8 +337,7 @@ const ptBR = {
           contract: "Contrato",
         },
         self: "O próprio",
-        noDependents: "Nenhum",
-        noCity: "Não informada",
+        noValue: "-",
         copyEmail: "Copiar e-mail de {name}",
         copiedEmail: "E-mail copiado",
         footer: {

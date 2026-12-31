@@ -62,8 +62,7 @@ describe("ClientsPage", () => {
     expect(first.textContent).toContain("Pedro e Sofia");
     expect(first.textContent).toContain("Brasília, DF");
     expect(first.textContent).toContain("Com contrato");
-    expect(second.textContent).toContain("Nenhum");
-    expect(second.textContent).toContain("Não informada");
+    expect(within(second).getAllByText("-")).toHaveLength(2);
     expect(second.textContent).toContain("Sem contrato");
     expect(screen.getByText("2 clientes · o cadastro mais recente primeiro")).toBeTruthy();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/admin/clients/search");
