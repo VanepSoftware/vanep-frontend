@@ -52,9 +52,6 @@ export function driverPageHref(driverToken: string): string {
   return `/admin/drivers/${encodeURIComponent(driverToken)}`;
 }
 
-/** A tela de clientes ainda não tem página por cliente: "Ver cliente" abre a lista. */
-export const CLIENTS_PAGE_HREF = "/admin/clients";
-
 /** A lista de contratos. */
 export const CONTRACTS_PAGE_HREF = "/admin/contracts";
 
