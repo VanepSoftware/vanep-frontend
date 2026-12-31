@@ -3,6 +3,8 @@
 import { signIn, signOut, useSession } from "next-auth/react";
 import { useState } from "react";
 
+import { writeSearchText } from "@/lib/admin/clients/search-text";
+
 export function ProfileButton() {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
@@ -52,6 +54,7 @@ export function ProfileButton() {
           <button
             type="button"
             onClick={async () => {
+              writeSearchText(sessionStorage, "");
               await signOut({ redirect: false });
               window.location.href = "/api/auth/sso-logout";
             }}
