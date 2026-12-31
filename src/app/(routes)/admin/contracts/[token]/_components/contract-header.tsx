@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { Chip } from "@/components/ui/chip";
 import { contractOrigin, contractTitle } from "@/lib/admin/contracts/details";
 import { situationLabel, situationOf, situationTone } from "@/lib/admin/contracts/situation";
@@ -16,19 +16,7 @@ const COPIED_FOR_MS = 2_000;
 
 /** `Contratos / {responsável} e {motorista}`. */
 export function ContractBreadcrumb({ title }: { title: string }) {
-  return (
-    <nav aria-label={page.breadcrumb} className="mb-4 flex min-w-0 items-center gap-2 text-sm">
-      <Link href={CONTRACTS_PAGE_HREF} className="shrink-0 text-brand hover:text-brand-strong">
-        {page.breadcrumb}
-      </Link>
-      <span aria-hidden="true" className="text-border-strong">
-        /
-      </span>
-      <span aria-current="page" className="truncate text-muted-foreground">
-        {title}
-      </span>
-    </nav>
-  );
+  return <Breadcrumb parent={{ href: CONTRACTS_PAGE_HREF, label: page.breadcrumb }} title={title} />;
 }
 
 type ContractHeaderProps = {
