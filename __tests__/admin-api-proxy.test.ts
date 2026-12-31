@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { proxyApiRequest, proxyBinaryDownload, proxyMultipartUpload } from "@/lib/server/api";
+import { proxyApiRequest, proxyBinaryDownload } from "@/lib/server/api";
 
 vi.mock("next-auth/jwt", () => ({
   getToken: vi.fn(),
@@ -227,81 +227,6 @@ describe("proxyApiRequest", () => {
     const response = await proxyApiRequest(request(), "/api/clients");
 
     expect(response.status).toBe(500);
-    expect(response.cookies.get("next-auth.session-token")?.value).toBe("re-encoded-session");
-  });
-});
-
-describe("proxyMultipartUpload", () => {
-  const fetchMock = vi.fn();
-  let previousAuthUrl: string | undefined;
-
-  beforeEach(() => {
-    previousAuthUrl = process.env.AUTH_URL;
-    process.env.AUTH_URL = "http://backend.test";
-    vi.stubGlobal("fetch", fetchMock);
-    fetchMock.mockReset();
-  });
-
-  afterEach(() => {
-    process.env.AUTH_URL = previousAuthUrl;
-    vi.unstubAllGlobals();
-    vi.clearAllMocks();
-  });
-
-  it("returns 401 when there is no session token", async () => {
-    getTokenMock.mockResolvedValueOnce(null);
-
-    const response = await proxyMultipartUpload(request(), "/api/clients/tok/photo", new FormData());
-
-    expect(response.status).toBe(401);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("forwards the form data with the bearer token and no content-type override", async () => {
-    getTokenMock.mockResolvedValueOnce({ accessToken: "the-token" });
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 201 }));
-    const body = new FormData();
-    body.set("file", new File(["x"], "foto.png", { type: "image/png" }));
-
-    const response = await proxyMultipartUpload(request(), "/api/clients/tok/photo", body);
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://backend.test/api/clients/tok/photo",
-      expect.objectContaining({
-        method: "POST",
-        body,
-        headers: { Authorization: "Bearer the-token" },
-      }),
-    );
-    expect(response.status).toBe(201);
-    expect(await response.text()).toBe("");
-  });
-
-  it("propagates backend error statuses with their body", async () => {
-    getTokenMock.mockResolvedValueOnce({ accessToken: "the-token" });
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: "bad type" }), { status: 400 }),
-    );
-
-    const response = await proxyMultipartUpload(request(), "/api/clients/tok/photo", new FormData());
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "bad type" });
-  });
-
-  it("re-issues the session cookie when the access token was refreshed", async () => {
-    getTokenMock.mockResolvedValueOnce({ accessToken: "expired", refreshToken: "r" });
-    refreshMock.mockResolvedValueOnce({
-      token: { accessToken: "fresh", refreshToken: "r" },
-      refreshed: true,
-    });
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 201 }));
-
-    const response = await proxyMultipartUpload(request(), "/api/clients/tok/photo", new FormData());
-
-    expect(encodeMock).toHaveBeenCalledWith(
-      expect.objectContaining({ token: { accessToken: "fresh", refreshToken: "r" } }),
-    );
     expect(response.cookies.get("next-auth.session-token")?.value).toBe("re-encoded-session");
   });
 });
