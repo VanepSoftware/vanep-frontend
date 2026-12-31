@@ -1,5 +1,4 @@
 import { EmptyCard } from "@/components/admin/empty-card";
-import { Button } from "@/components/ui/button";
 import type { ListEmptyState } from "@/lib/admin/clients/filters";
 import { interpolate, t } from "@/lib/l10n";
 
@@ -13,9 +12,13 @@ export function ListEmpty({ state, q, onAction }: ListEmptyProps) {
   const { title, body, action } = empty[state];
   return (
     <EmptyCard title={interpolate(title, { q })} body={body}>
-      <Button type="button" variant="outline" onClick={onAction}>
+      <button
+        type="button"
+        onClick={onAction}
+        className="h-10 rounded-[10px] border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors duration-150 hover:border-border-strong hover:bg-muted"
+      >
         {action}
-      </Button>
+      </button>
     </EmptyCard>
   );
 }

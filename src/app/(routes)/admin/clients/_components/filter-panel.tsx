@@ -65,7 +65,7 @@ export function FilterPanel({ open, onOpenChange, applied, onApply }: FilterPane
             >
               <SelectTrigger
                 id={sinceId}
-                className="w-full rounded-[10px] border-border bg-background shadow-none focus-visible:border-brand focus-visible:ring-0 data-[size=default]:h-10"
+                className="w-full rounded-[10px] border-border bg-background shadow-none focus-visible:border-brand focus-visible:ring-0 data-[size=default]:h-10 dark:bg-background dark:hover:bg-background"
               >
                 <SelectValue />
               </SelectTrigger>
