@@ -30,12 +30,7 @@ export const ApiErrorCodes = {
   // Clientes
   CLIENT_NOT_FOUND: "client.not_found",
   CLIENT_PROFILE_NOT_FOUND: "client.profile.not_found",
-  CLIENT_EMAIL_DUPLICATE: "client.email.duplicate",
   AUTH_SIGNUP_EMAIL_DUPLICATE: "auth.signup.email.duplicate",
-  CLIENT_NAME_TOO_LONG: "client.name.too_long",
-  CLIENT_NAME_REQUIRED: "client.name.required",
-  CLIENT_EMAIL_REQUIRED: "client.email.required",
-  CLIENT_ACTIVE_REQUIRED: "client.active.required",
 
   // Motoristas e revisão de documentos (VAN-86)
   DRIVER_NOT_FOUND: "driver.not_found",

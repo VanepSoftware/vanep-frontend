@@ -11,7 +11,8 @@ import {
   scheduleRows,
 } from "@/lib/admin/contracts/format";
 import type { Contract, ScheduleSlot } from "@/lib/admin/contracts/types";
-import { CLIENTS_PAGE_HREF, driverPageHref } from "@/lib/admin/contracts/urls";
+import { clientPageHref } from "@/lib/admin/clients/urls";
+import { driverPageHref } from "@/lib/admin/contracts/urls";
 import { interpolate, t } from "@/lib/l10n";
 
 const page = t("admin").contracts.page;
@@ -137,7 +138,7 @@ export function PartiesSection({ contract }: { contract: Contract }) {
         <Party
           label={page.parties.client}
           name={contract.clientName}
-          href={CLIENTS_PAGE_HREF}
+          href={clientPageHref(contract.clientToken)}
           linkText={page.parties.viewClient}
         />
         <Party

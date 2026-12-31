@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalSto
 
 import { useContractActionCount } from "@/components/admin/contract-action-count";
 import { EmptyCard } from "@/components/admin/empty-card";
+import { FilterButton, FilterChips } from "@/components/admin/filter-bar";
 import { ListPager } from "@/components/admin/list-pager";
 import { LoadError } from "@/components/admin/load-error";
 import { SearchBox } from "@/components/admin/search-box";
@@ -19,8 +20,10 @@ import {
   type ContractFilters,
   EMPTY_FILTERS,
   type FilterKey,
+  activeFilterCount,
   clearFilters,
   dateColumnLabel,
+  filterChips,
   filtersHref,
   listEmptyState,
   listFooter,
@@ -40,7 +43,6 @@ import { useJsonResource } from "@/lib/admin/use-json-resource";
 import { interpolate, t } from "@/lib/l10n";
 
 import { ContractTable } from "./_components/contract-table";
-import { FilterButton, FilterChips } from "./_components/filter-bar";
 import { FilterPanel } from "./_components/filter-panel";
 import { ListEmpty } from "./_components/list-empty";
 import { ViewToggle } from "./_components/view-toggle";
@@ -138,11 +140,16 @@ function ContractList() {
           onChange={(needsAction) => push(showNeedsAction(filters, needsAction))}
         />
         <div className="ml-auto">
-          <FilterButton filters={filters} onOpen={() => setPanelOpen(true)} onClear={() => push(clearFilters(filters))} />
+          <FilterButton
+            count={activeFilterCount(filters)}
+            labels={list}
+            onOpen={() => setPanelOpen(true)}
+            onClear={() => push(clearFilters(filters))}
+          />
         </div>
       </div>
 
-      <FilterChips filters={filters} onOpen={() => setPanelOpen(true)} onRemove={remove} />
+      <FilterChips chips={filterChips(filters)} labels={list} onOpen={() => setPanelOpen(true)} onRemove={remove} />
 
       {summary && <p className="mb-4 text-sm text-muted-foreground">{summary}</p>}
 
