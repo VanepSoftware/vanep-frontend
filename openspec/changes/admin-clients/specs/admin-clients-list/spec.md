@@ -18,6 +18,15 @@ A lista SHALL ter as colunas Responsável, E-mail, Dependentes, Cidade e Contrat
 - **WHEN** o cliente não tem endereço
 - **THEN** a coluna Cidade mostra "-"
 
+### Requirement: Texto cortado
+
+O texto que não cabe na coluna SHALL terminar em "..." e mostrar o texto inteiro num tooltip ao passar o mouse. O texto que cabe SHALL NOT ter tooltip. Clicar no texto SHALL abrir a página do cliente.
+
+#### Scenario: E-mail longo
+
+- **WHEN** a pessoa passa o mouse num e-mail cortado
+- **THEN** um tooltip mostra o e-mail inteiro
+
 ### Requirement: Copiar o e-mail
 
 O botão ao lado do e-mail SHALL copiar o endereço, mostrar que copiou por 2 segundos e SHALL NOT abrir a página do cliente.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useId } from "react";
 
 import { Chip } from "@/components/ui/chip";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip, TruncatedText } from "@/components/ui/tooltip";
 import { contractStateLabel, contractStateTone } from "@/lib/admin/clients/contract-state";
 import {
   addressLines,
@@ -238,11 +238,9 @@ function ContractItem({ contract }: { contract: ClientContract }) {
     <li className={`${CONTRACT_GRID} py-3 text-sm text-foreground`}>
       <span className="min-w-0">
         <span className="block font-semibold">{interpolate(page.contracts.number, { number })}</span>
-        <span className="block truncate text-[13px] text-muted-foreground" title={dependents}>
-          {dependents}
-        </span>
+        <TruncatedText text={dependents} className="text-[13px] text-muted-foreground" />
       </span>
-      <span className="truncate">{contract.driverName}</span>
+      <TruncatedText text={contract.driverName} />
       <span className="tabular-nums">{formatPeriod(contract)}</span>
       <span>
         <Chip tone={situationTone(contract.situation)}>{situationLabel(contract.situation)}</Chip>

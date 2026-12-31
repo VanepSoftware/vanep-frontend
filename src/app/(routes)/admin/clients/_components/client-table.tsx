@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CopyButton } from "@/components/admin/copy-button";
 import { Chip } from "@/components/ui/chip";
+import { TruncatedText } from "@/components/ui/tooltip";
 import type { ClientRow } from "@/lib/admin/clients/row";
 import { clientPageHref } from "@/lib/admin/clients/urls";
 import { interpolate, t } from "@/lib/l10n";
@@ -40,20 +41,20 @@ export function ClientTable({ rows }: { rows: ClientRow[] | null }) {
 }
 
 function Row({ row }: { row: ClientRow }) {
+  const href = clientPageHref(row.token);
+
   return (
     <li
       className={`${ROW_GRID} relative min-h-14 border-b border-border/60 py-2 text-sm text-foreground transition-colors duration-150 last:border-b-0 hover:bg-background-deep`}
     >
       <Link
-        href={clientPageHref(row.token)}
-        className="truncate font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand"
+        href={href}
+        className="min-w-0 font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand"
       >
-        {row.name}
+        <TruncatedText text={row.name} className="relative z-10" />
       </Link>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate text-foreground/80" title={row.email}>
-          {row.email}
-        </span>
+        <CellLink href={href} text={row.email} className="text-foreground/80" />
         <CopyButton
           value={row.email}
           label={interpolate(list.copyEmail, { name: row.name })}
@@ -61,8 +62,8 @@ function Row({ row }: { row: ClientRow }) {
           className="relative z-10"
         />
       </span>
-      <OptionalText value={row.dependents} />
-      <OptionalText value={row.city} />
+      <OptionalText href={href} value={row.dependents} />
+      <OptionalText href={href} value={row.city} />
       <span>
         <Chip tone={row.contract.tone}>{row.contract.label}</Chip>
       </span>
@@ -71,11 +72,17 @@ function Row({ row }: { row: ClientRow }) {
   );
 }
 
-function OptionalText({ value }: { value: string | null }) {
+function CellLink({ href, text, className = "" }: { href: string; text: string; className?: string }) {
+  return (
+    <Link href={href} tabIndex={-1} className={`relative z-10 min-w-0 ${className}`}>
+      <TruncatedText text={text} />
+    </Link>
+  );
+}
+
+function OptionalText({ href, value }: { href: string; value: string | null }) {
   return value ? (
-    <span className="truncate" title={value}>
-      {value}
-    </span>
+    <CellLink href={href} text={value} />
   ) : (
     <span className="truncate text-muted-foreground">{list.noValue}</span>
   );

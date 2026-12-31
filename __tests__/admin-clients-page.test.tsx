@@ -69,6 +69,23 @@ describe("ClientsPage", () => {
     expect(bodyOf(fetchMock.mock.calls[0])).toEqual({ page: 0, size: 20 });
   });
 
+  it("shows the whole text of a cut e-mail in a tooltip, and none when it fits", async () => {
+    stubFetch(pageOf([helena]));
+    render(<ClientsPage />);
+    const email = await screen.findByText("helena@example.test");
+    const width = vi.spyOn(email, "scrollWidth", "get").mockReturnValue(0);
+
+    fireEvent.pointerMove(email, { pointerType: "mouse" });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerLeave(email, { pointerType: "mouse" });
+
+    width.mockReturnValue(400);
+    fireEvent.pointerMove(email, { pointerType: "mouse" });
+    expect((await screen.findByRole("tooltip")).textContent).toBe("helena@example.test");
+    expect(email.closest("a")?.getAttribute("href")).toBe("/admin/clients/c1");
+  });
+
   it("copies the e-mail without a link in the way", async () => {
     stubFetch(pageOf([helena]));
     const writeText = vi.fn(async () => undefined);

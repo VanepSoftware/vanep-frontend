@@ -3,6 +3,7 @@
 import { EyeIcon, EyeOffIcon, TriangleAlertIcon } from "lucide-react";
 import { createContext, use, useState } from "react";
 
+import { TruncatedText } from "@/components/ui/tooltip";
 import { interpolate, t } from "@/lib/l10n";
 
 const page = t("admin").clients.page;
@@ -47,9 +48,7 @@ export function TextField({ label, value, icon, missing }: TextFieldProps) {
   return (
     <Field label={label} icon={icon}>
       {value ? (
-        <span className="block truncate" title={value}>
-          {value}
-        </span>
+        <TruncatedText text={value} />
       ) : (
         <EmptyValue missing={missing} />
       )}
