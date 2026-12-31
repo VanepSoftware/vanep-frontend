@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import type { Banner, BannerAction } from "@/lib/admin/contracts/banner";
 import type { Contract } from "@/lib/admin/contracts/types";
-import { CLIENTS_PAGE_HREF, driverPageHref } from "@/lib/admin/contracts/urls";
+import { clientPageHref } from "@/lib/admin/clients/urls";
+import { driverPageHref } from "@/lib/admin/contracts/urls";
 import { t } from "@/lib/l10n";
 
 const parties = t("admin").contracts.page.parties;
@@ -42,7 +43,7 @@ export function ContractBanner({ banner, contract, renderAction }: ContractBanne
             {parties.viewDriver}
           </Link>
         ) : action === "viewClient" ? (
-          <Link href={CLIENTS_PAGE_HREF} className={BANNER_BUTTON.secondary}>
+          <Link href={clientPageHref(contract.clientToken)} className={BANNER_BUTTON.secondary}>
             {parties.viewClient}
           </Link>
         ) : (

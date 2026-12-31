@@ -107,40 +107,6 @@ export async function proxyApiRequest(
 }
 
 /**
- * Para uploads multipart: o `fetch` precisa gerar o próprio Content-Type com o
- * boundary do FormData, então não dá para reusar o proxyApiRequest (que força JSON).
- */
-export async function proxyMultipartUpload(
-  req: NextRequest,
-  path: string,
-  formData: FormData,
-): Promise<NextResponse> {
-  const auth = await requireAccessToken(req);
-  if (!auth) {
-    return unauthenticatedResponse();
-  }
-
-  const response = await fetch(`${apiBaseUrl()}${path}`, {
-    method: "POST",
-    body: formData,
-    headers: { Authorization: `Bearer ${auth.accessToken}` },
-    cache: "no-store",
-  });
-
-  const proxied =
-    response.status === 201
-      ? new NextResponse(null, { status: 201 })
-      : new NextResponse((await response.text()) || null, {
-          status: response.status,
-          headers: {
-            "Content-Type": response.headers.get("Content-Type") ?? "application/json",
-          },
-        });
-
-  return withRefreshedSession(req, proxied, auth);
-}
-
-/**
  * Repassa o `v` (token da mídia) da URL do arquivo para a API. Com ele a API
  * responde com cache imutável; sem ele, `no-cache`.
  */

@@ -7,15 +7,9 @@ import {
   problemMessage,
   readApiProblem,
 } from "@/lib/admin/api-problem";
-import {
-  clientDeleteErrorMessage,
-  clientEditErrorMessage,
-  clientPhotoErrorMessage,
-} from "@/lib/admin/clients/error-messages";
 import { t } from "@/lib/l10n";
 
 const common = t("common");
-const clientsMessages = t("admin").clients;
 
 describe("api-problem", () => {
   describe("normalizeApiProblem", () => {
@@ -93,7 +87,7 @@ describe("api-problem", () => {
       const response = new Response(
         JSON.stringify({
           status: 409,
-          code: ApiErrorCodes.CLIENT_EMAIL_DUPLICATE,
+          code: ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE,
           detail: "E-mail já cadastrado.",
         }),
         {
@@ -105,7 +99,7 @@ describe("api-problem", () => {
       const problem = await readApiProblem(response);
       expect(problem).toEqual({
         status: 409,
-        code: ApiErrorCodes.CLIENT_EMAIL_DUPLICATE,
+        code: ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE,
         detail: "E-mail já cadastrado.",
         field: null,
         errors: [],
@@ -132,10 +126,10 @@ describe("api-problem", () => {
       expect(
         problemMessage(
           normalizeApiProblem(
-            { code: ApiErrorCodes.CLIENT_EMAIL_DUPLICATE, detail: "Da API" },
+            { code: ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE, detail: "Da API" },
             409,
           ),
-          { [ApiErrorCodes.CLIENT_EMAIL_DUPLICATE]: "Da tela" },
+          { [ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE]: "Da tela" },
           "Fallback",
         ),
       ).toBe("Da tela");
@@ -143,7 +137,7 @@ describe("api-problem", () => {
       expect(
         problemMessage(
           normalizeApiProblem({ code: "unknown.code", detail: "Mensagem da API" }, 400),
-          { [ApiErrorCodes.CLIENT_EMAIL_DUPLICATE]: "Da tela" },
+          { [ApiErrorCodes.AUTH_SIGNUP_EMAIL_DUPLICATE]: "Da tela" },
           "Fallback",
         ),
       ).toBe("Mensagem da API");
@@ -179,68 +173,6 @@ describe("api-problem", () => {
         "Fallback da tela",
       );
       expect(problemMessage(emptyApiProblem(500))).toBe(common.internalError);
-    });
-  });
-
-  describe("admin screen error message mappings", () => {
-    it("maps client edit errors (known code, unknown code with detail, generic fallback)", () => {
-      expect(
-        clientEditErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.CLIENT_EMAIL_DUPLICATE }, 409),
-        ),
-      ).toBe(clientsMessages.editConflict);
-      expect(
-        clientEditErrorMessage(
-          normalizeApiProblem(
-            { code: ApiErrorCodes.USER_PROFILE_EMAIL_RESEND_COOLDOWN, detail: "Da API" },
-            409,
-          ),
-        ),
-      ).toBe(clientsMessages.emailResendCooldown);
-      expect(
-        clientEditErrorMessage(
-          normalizeApiProblem({ code: "client.other", detail: "Detalhe da API" }, 400),
-        ),
-      ).toBe("Detalhe da API");
-      expect(clientEditErrorMessage(emptyApiProblem(500))).toBe(clientsMessages.editError);
-    });
-
-    it("maps client photo media.* codes, unknown code with detail, and generic fallback", () => {
-      expect(
-        clientPhotoErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.MEDIA_FILE_TOO_LARGE }, 413),
-        ),
-      ).toBe(clientsMessages.photoTooLarge);
-      expect(
-        clientPhotoErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.MEDIA_MIME_NOT_ALLOWED }, 400),
-        ),
-      ).toBe(clientsMessages.photoInvalidType);
-      expect(
-        clientPhotoErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.MEDIA_FILE_UNREADABLE }, 400),
-        ),
-      ).toBe(clientsMessages.photoInvalidType);
-      expect(
-        clientPhotoErrorMessage(
-          normalizeApiProblem({ code: ApiErrorCodes.MEDIA_FILE_REQUIRED }, 400),
-        ),
-      ).toBe(clientsMessages.photoRequired);
-      expect(
-        clientPhotoErrorMessage(
-          normalizeApiProblem({ code: "media.other", detail: "Erro de mídia" }, 400),
-        ),
-      ).toBe("Erro de mídia");
-      expect(clientPhotoErrorMessage(emptyApiProblem(500))).toBe(clientsMessages.photoUploadError);
-    });
-
-    it("maps client delete fallback and detail", () => {
-      expect(
-        clientDeleteErrorMessage(
-          normalizeApiProblem({ code: "client.in_use", detail: "Cliente em uso" }, 409),
-        ),
-      ).toBe("Cliente em uso");
-      expect(clientDeleteErrorMessage(emptyApiProblem(500))).toBe(clientsMessages.deleteError);
     });
   });
 });
