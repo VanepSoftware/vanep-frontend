@@ -38,7 +38,7 @@ export type MissingField = "DOCUMENT" | "PHONE" | "ADDRESS" | "BIRTH_DATE" | "SC
 
 export type MissingItem = {
   subject: "CLIENT" | "DEPENDENT";
-  dependentToken: string | null;
+  dependentToken?: string;
   field: MissingField;
 };
 
